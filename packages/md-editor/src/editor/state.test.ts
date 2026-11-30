@@ -5,6 +5,7 @@ import type { EditorState } from 'prosemirror-state'
 import { createEditorState } from './EditorCore.ts'
 import { createEmptyDocJson } from './json.ts'
 import { commandBindings, createEditorPlugins } from './plugins/keymap.ts'
+import { markMarkersPlugin } from './plugins/markMarkers.ts'
 import { placeholderPlugin } from './plugins/placeholder.ts'
 import type { DocJson } from './types.ts'
 
@@ -55,11 +56,12 @@ describe('editor state', () => {
 	it('keeps editing plugins in edit mode and only the placeholder in read mode', () => {
 		const historyPlugin = history()
 		const edit = createEditorPlugins(historyPlugin)
-		assert.equal(edit.length, 10)
+		assert.equal(edit.length, 11)
 		assert.equal(edit[0], historyPlugin)
 		assert.equal(edit[6], placeholderPlugin)
 		assert.equal(typeof edit[8]?.props.handleDOMEvents?.click, 'function')
 		assert.equal(typeof edit[9]?.spec.view, 'function')
+		assert.equal(edit[10], markMarkersPlugin)
 
 		const read = createEditorPlugins(historyPlugin, undefined, 'read')
 		assert.equal(read.length, 2)

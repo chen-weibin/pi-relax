@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { MdEditor, type DocJson, type MdEditorMode, type MdEditorTheme } from '@relax/md-editor'
+import { MdEditor, markdownToDocJson, type DocJson, type MdEditorMode, type MdEditorTheme } from '@relax/md-editor'
+import { sampleMarkdown } from './sampleMarkdown'
 import { Button } from './ui/Button'
 import './shell.css'
 
@@ -91,9 +92,20 @@ export function App() {
 				animate={{ width: open ? sidebarWidth : 0 }}
 				transition={{ duration }}
 			>
-				<div className="w-60 p-3">
+				<div className="flex w-60 flex-col gap-2 p-3">
 					<Button block size="sm" onClick={() => setMode((value) => (value === 'edit' ? 'read' : 'edit'))}>
 						{mode === 'edit' ? '编辑' : '阅读'}
+					</Button>
+					<Button
+						block
+						size="sm"
+						onClick={() => {
+							const next = markdownToDocJson(sampleMarkdown)
+							setDoc(next)
+							writeDoc(next)
+						}}
+					>
+						示例
 					</Button>
 				</div>
 			</motion.aside>

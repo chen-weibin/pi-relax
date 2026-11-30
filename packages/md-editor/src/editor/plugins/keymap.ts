@@ -7,6 +7,7 @@ import { editorSchema } from '../schema.ts'
 import { blockInputRules, horizontalRuleOnEnter, linkSyntaxPlugin } from './inputRules.ts'
 import { colorMenuPlugin } from './colorMenu.ts'
 import { linkClickPlugin } from './linkClick.ts'
+import { markMarkersPlugin } from './markMarkers.ts'
 import { placeholderPlugin } from './placeholder.ts'
 import { taskListPlugin } from './taskList.ts'
 
@@ -112,5 +113,6 @@ export function createEditorPlugins(
 		taskListPlugin,
 		linkClickPlugin('edit'),
 		colorMenuPlugin,
+		markMarkersPlugin,
 	]
 }
