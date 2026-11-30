@@ -55,10 +55,11 @@ describe('editor state', () => {
 	it('keeps editing plugins in edit mode and only the placeholder in read mode', () => {
 		const historyPlugin = history()
 		const edit = createEditorPlugins(historyPlugin)
-		assert.equal(edit.length, 9)
+		assert.equal(edit.length, 10)
 		assert.equal(edit[0], historyPlugin)
 		assert.equal(edit[6], placeholderPlugin)
 		assert.equal(typeof edit[8]?.props.handleDOMEvents?.click, 'function')
+		assert.equal(typeof edit[9]?.spec.view, 'function')
 
 		const read = createEditorPlugins(historyPlugin, undefined, 'read')
 		assert.equal(read.length, 2)

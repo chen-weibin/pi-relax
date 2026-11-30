@@ -5,6 +5,7 @@ import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirr
 import { type Command, type Plugin } from 'prosemirror-state'
 import { editorSchema } from '../schema.ts'
 import { blockInputRules, horizontalRuleOnEnter, linkSyntaxPlugin } from './inputRules.ts'
+import { colorMenuPlugin } from './colorMenu.ts'
 import { linkClickPlugin } from './linkClick.ts'
 import { placeholderPlugin } from './placeholder.ts'
 import { taskListPlugin } from './taskList.ts'
@@ -110,5 +111,6 @@ export function createEditorPlugins(
 		placeholderPlugin,
 		taskListPlugin,
 		linkClickPlugin('edit'),
+		colorMenuPlugin,
 	]
 }

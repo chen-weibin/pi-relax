@@ -287,3 +287,102 @@
 	pointer-events: none;
 	color: var(--md-editor-placeholder-color);
 }
+
+.mded-color-panel {
+	position: fixed;
+	z-index: var(--md-editor-z-popover);
+	box-sizing: border-box;
+	width: max-content;
+	max-width: calc(100vw - 2 * var(--md-editor-space-12));
+	padding: var(--md-editor-space-8);
+	border: 1px solid var(--md-editor-border);
+	border-radius: var(--md-editor-radius-md);
+	background: var(--md-editor-surface);
+	color: var(--md-editor-text);
+	box-shadow: var(--md-editor-shadow-lg);
+	font-family: var(--md-editor-font-family);
+}
+
+.mded-color-panel[hidden] {
+	display: none;
+}
+
+.mded-color-section + .mded-color-section {
+	margin-top: var(--md-editor-space-12);
+}
+
+.mded-color-title {
+	margin: 0 0 var(--md-editor-space-8);
+	color: var(--md-editor-text-2);
+	font-size: var(--md-editor-font-sm);
+	line-height: 1.4;
+}
+
+.mded-color-grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--md-editor-space-4);
+}
+
+.mded-color-grid + .mded-color-grid {
+	margin-top: var(--md-editor-space-8);
+}
+
+.mded-color-swatch,
+.mded-color-restore {
+	box-sizing: border-box;
+	height: 24px;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--md-editor-border);
+	border-radius: var(--md-editor-radius-sm);
+	background: var(--md-editor-surface);
+	color: var(--md-editor-text);
+	font-family: inherit;
+	font-size: var(--md-editor-font-sm);
+	line-height: 1;
+	cursor: pointer;
+}
+
+.mded-color-swatch {
+	width: 24px;
+	border-width: 2px;
+	background: var(--swatch-color, var(--md-editor-surface));
+}
+
+.mded-color-letter {
+	background: var(--md-editor-surface);
+	color: var(--swatch-color, var(--md-editor-text));
+	font-weight: 600;
+}
+
+.mded-color-fill {
+	border-color: transparent;
+}
+
+.mded-color-swatch:hover,
+.mded-color-swatch:focus-visible,
+.mded-color-restore:hover,
+.mded-color-restore:focus-visible {
+	border-color: color-mix(in srgb, var(--md-editor-brand) 42%, #fff);
+	outline: none;
+}
+
+.mded-color-swatch.is-active,
+.mded-color-swatch.is-active:hover,
+.mded-color-swatch.is-active:focus-visible {
+	border-color: var(--md-editor-brand);
+	box-shadow: none;
+	outline: none;
+}
+
+.mded-color-clear {
+	background:
+		linear-gradient(135deg, transparent calc(50% - 1px), var(--md-editor-text-3) 50%, transparent calc(50% + 1px)),
+		var(--md-editor-surface);
+}
+
+.mded-color-restore {
+	width: 100%;
+	margin-top: var(--md-editor-space-12);
+}

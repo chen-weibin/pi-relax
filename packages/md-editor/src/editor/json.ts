@@ -1,9 +1,10 @@
 import MarkdownIt, { type Token } from 'markdown-it'
-import { editorSchema } from './schema.ts'
+import { normalizeHexColor } from './marks/color.ts'
 import type { MarkJson } from './marks/index.ts'
+import { editorSchema } from './schema.ts'
 import type { BlockJson, DocJson, InlineJson, ListItemJson, ParagraphJson, TaskItemJson, TaskListJson } from './types'
 
-const md = new MarkdownIt({ html: false, linkify: false, typographer: false })
+const md = new MarkdownIt({ html: true, linkify: false, typographer: false })
 
 export function createEmptyDocJson(): DocJson {
 	return editorSchema.nodes.doc.create(null, editorSchema.nodes.paragraph.create()).toJSON() as DocJson
@@ -188,7 +189,21 @@ function inlineText(token: Token | undefined): InlineJson[] {
 	if (!token || token.type !== 'inline') return []
 	const nodes: InlineJson[] = []
 	const stack: MarkJson[] = []
+	const htmlCounts: number[] = []
 	for (const child of token.children ?? []) {
+		if (child.type === 'html_inline') {
+			const colors = colorMarksFromHtml(child.content)
+			if (colors.length > 0) {
+				stack.push(...colors)
+				htmlCounts.push(colors.length)
+				continue
+			}
+			if (isColorCloseTag(child.content) && htmlCounts.length > 0) {
+				const count = htmlCounts.pop() ?? 0
+				stack.splice(Math.max(0, stack.length - count), count)
+			}
+			continue
+		}
 		const open = openMark[child.type]
 		if (open) {
 			stack.push(open(child))
@@ -213,6 +228,43 @@ function inlineText(token: Token | undefined): InlineJson[] {
 	return nodes
 }
 
+function colorMarksFromHtml(html: string): MarkJson[] {
+	const tag = html.match(/^<\s*(span|font)\b([^>]*)>$/i)
+	if (!tag) return []
+	const tagName = tag[1]?.toLowerCase() ?? ''
+	const attrs = tag[2] ?? ''
+	const style = parseStyleColors(attrValue(attrs, 'style'))
+	const fontColor = tagName === 'font' ? normalizeHexColor(attrValue(attrs, 'color')) : ''
+	const textColor = style.textColor || fontColor
+	const marks: MarkJson[] = []
+	if (textColor) marks.push({ type: 'text_color', attrs: { color: textColor } })
+	if (style.backgroundColor) marks.push({ type: 'background_color', attrs: { color: style.backgroundColor } })
+	return marks
+}
+
+function parseStyleColors(style: string) {
+	const colors = { textColor: '', backgroundColor: '' }
+	for (const declaration of style.split(';')) {
+		const splitAt = declaration.indexOf(':')
+		if (splitAt < 0) continue
+		const property = declaration.slice(0, splitAt).trim().toLowerCase()
+		const value = normalizeHexColor(declaration.slice(splitAt + 1).trim())
+		if (!value) continue
+		if (property === 'color') colors.textColor = value
+		if (property === 'background-color') colors.backgroundColor = value
+	}
+	return colors
+}
+
+function attrValue(attrs: string, name: string) {
+	const match = attrs.match(new RegExp(`${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'))
+	return match?.[1] ?? match?.[2] ?? match?.[3] ?? ''
+}
+
+function isColorCloseTag(html: string) {
+	return /^<\s*\/\s*(span|font)\s*>$/i.test(html)
+}
+
 function pushInline(nodes: InlineJson[], text: string, marks: readonly MarkJson[]) {
 	if (!text) return
 	const next = marks.length > 0 ? marks.slice() : undefined
@@ -233,7 +285,10 @@ function sameMarks(left: readonly MarkJson[] | undefined, right: readonly MarkJs
 	return a.every((mark, index) => {
 		const other = b[index]
 		if (!other || mark.type !== other.type) return false
-		return mark.type !== 'link' || other.type !== 'link' || mark.attrs.href === other.attrs.href
+		if (mark.type === 'link' && other.type === 'link') return mark.attrs.href === other.attrs.href
+		if (mark.type === 'text_color' && other.type === 'text_color') return mark.attrs.color === other.attrs.color
+		if (mark.type === 'background_color' && other.type === 'background_color') return mark.attrs.color === other.attrs.color
+		return true
 	})
 }
 
@@ -317,7 +372,15 @@ function wrapMarks(text: string, marks: readonly MarkJson[]) {
 		else if (name === 'em') value = `*${value}*`
 		else value = `[${value}](${mark.type === 'link' ? mark.attrs.href : ''})`
 	}
-	return value
+	const textColor = marks.find((mark) => mark.type === 'text_color')
+	const backgroundColor = marks.find((mark) => mark.type === 'background_color')
+	const styles = [
+		textColor?.type === 'text_color' && textColor.attrs.color ? `color: ${textColor.attrs.color}` : '',
+		backgroundColor?.type === 'background_color' && backgroundColor.attrs.color
+			? `background-color: ${backgroundColor.attrs.color}`
+			: '',
+	].filter(Boolean)
+	return styles.length > 0 ? `<span style="${styles.join('; ')};">${value}</span>` : value
 }
 
 function serializeList(items: readonly ListItemJson[], start: number | null) {
