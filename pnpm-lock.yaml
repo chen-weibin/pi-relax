@@ -303,6 +303,9 @@ importers:
       prosemirror-view:
         specifier: ^1.42.3
         version: 1.42.3
+      shiki:
+        specifier: ^4.4.3
+        version: 4.4.3
       tailwindcss:
         specifier: ^4.3.3
         version: 4.3.3

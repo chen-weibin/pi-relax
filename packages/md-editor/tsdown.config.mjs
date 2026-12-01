@@ -22,6 +22,7 @@ export default defineConfig({
 			'@floating-ui/react',
 			'cmdk',
 			'classnames',
+			'shiki',
 			/\.css$/,
 		],
 	},

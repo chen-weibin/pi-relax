@@ -6,9 +6,9 @@
 
 ## 两套插件
 
-编辑态顺序：`history()`、块和 mark 的输入规则、粘贴链接、命令 keymap、Enter 链、`baseKeymap`、占位、任务勾选、链接点击、颜色浮层、定界符、代码块语言视图。
+编辑态顺序：`history()`、块和 mark 的输入规则、粘贴链接、命令 keymap、Enter 链、`baseKeymap`、占位、任务勾选、链接点击、颜色浮层、定界符、代码块语言视图、代码高亮。
 
-阅读态只有占位、链接点击和同一份代码块语言视图。不挂 history、输入规则、命令键、Enter 链、`baseKeymap`、任务勾选、颜色浮层、定界符。已经上过的颜色仍由 schema 画出来。阅读态卸下 history 后撤销栈丢掉。
+阅读态只有占位、链接点击、同一份代码块语言视图和代码高亮。不挂 history、输入规则、命令键、Enter 链、`baseKeymap`、任务勾选、颜色浮层、定界符。已经上过的颜色仍由 schema 画出来。阅读态卸下 history 后撤销栈丢掉。
 
 `baseKeymap` 负责普通 Enter、Backspace，不进命令表。
 

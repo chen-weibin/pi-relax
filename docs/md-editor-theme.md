@@ -50,7 +50,7 @@
 
 任务列表去掉标记，左内边距 `1.7em`。方框是 `li.mded-task::before`：左边 `-1.45em`，边长 `1em`，顶边按行高放在首行正中，圆角 14.3%，边框 1.5px。亮色边框用 `--md-editor-border`，暗色用 `--md-editor-neutral-400`。已勾选是 `--md-editor-success` 实心，勾是白色。任务列表自己没有圆点；包在普通列表里时，外层的圆点或序号还在。点击命中和这个矩形对齐，见输入分文。
 
-行内 `code` 等宽，`0.88em`，上下 2px、左右 4px，圆角 sm。底色亮色 neutral-200、暗色 neutral-700。`.mded pre` 用同一档底色，`pre-wrap`。`.mded pre code` 去掉芯片内边距和底色。代码块外壳 `.mded-code-block` 承接底色、圆角和内边距，下边距写死 20px。里面的 `pre` 去掉自己的底色、内边距和外边距。没有节点视图时，单独的 `.mded pre` 仍是一块代码底。
+行内 `code` 等宽，`0.88em`，上下 2px、左右 4px，圆角 sm。底色亮色 neutral-200、暗色 neutral-700。`.mded pre` 用同一档底色，`pre-wrap`。代码块里的 `code` 是块级，内边距和底色清掉；暗色行内 `code` 的选择器更具体，清不掉的话每一行会画出一条灰底。代码块外壳 `.mded-code-block` 承接底色、圆角和内边距，下边距写死 20px。暗色这块和单独的 `.mded pre` 用 `--md-editor-surface-2`，再加 1px `--md-editor-border`，不用 neutral-700。里面的 `pre` 去掉自己的底色、内边距和外边距。没有节点视图时，单独的 `.mded pre` 仍是一块代码底。代码 token 的字色不在 token 表里：`.mded-token` 亮色用 `--shiki-light`，暗色用 `--shiki-dark`。
 
 通用触发器 `.mded-select` 高 24px，字号 sm。代码块上的 `.mded-code-lang` 高 28px，字号 base，用左内边距加 1px 边框做负外边距，语言文字和下面代码的左边对齐。默认没有底，也没有箭头。悬停、键盘聚焦或展开时才铺底并露出箭头；展开时箭头转到 90°。列表最高 240px，项高 30px，滚动条宽 6px。选中行用品牌色 16% 混色并画勾。面板用表面色、边框、圆角 md、阴影 lg 和 `--md-editor-z-popover`。
 

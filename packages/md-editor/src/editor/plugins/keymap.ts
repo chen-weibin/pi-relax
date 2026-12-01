@@ -9,6 +9,7 @@ import { colorMenuPlugin } from './colorMenu.ts'
 import { linkClickPlugin } from './linkClick.ts'
 import { markMarkersPlugin } from './markMarkers.ts'
 import { codeBlockViewPlugin } from './codeBlockView.ts'
+import { codeHighlightPlugin } from './codeHighlight.ts'
 import { placeholderPlugin } from './placeholder.ts'
 import { taskListPlugin } from './taskList.ts'
 
@@ -103,7 +104,7 @@ export function createEditorPlugins(
 	keybindings?: Keybindings,
 	mode: MdEditorMode = 'edit',
 ): Plugin[] {
-	if (mode === 'read') return [placeholderPlugin, linkClickPlugin('read'), codeBlockViewPlugin]
+	if (mode === 'read') return [placeholderPlugin, linkClickPlugin('read'), codeBlockViewPlugin, codeHighlightPlugin]
 	return [
 		historyPlugin,
 		blockInputRules,
@@ -117,5 +118,6 @@ export function createEditorPlugins(
 		colorMenuPlugin,
 		markMarkersPlugin,
 		codeBlockViewPlugin,
+		codeHighlightPlugin,
 	]
 }

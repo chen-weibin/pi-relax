@@ -2,7 +2,7 @@
 
 围栏节点、语言表、编辑时的语言按钮，以及按钮用的 `Select`。Enter 把段落收成围栏的规则在 [md-editor-input.md](md-editor-input.md)（查阅时机：改「三个反引号后按 Enter」时）。节点规格和 JSON 在 [md-editor-schema.md](md-editor-schema.md)（查阅时机：改 `code_block` 的 content 或 attrs 时）。往返在 [md-editor-markdown.md](md-editor-markdown.md)（查阅时机：改围栏怎么写出时）。
 
-查阅时机：改支持的语言、语言按钮、下拉，或 React 节点视图时。
+查阅时机：改支持的语言、语言按钮、下拉、代码高亮，或 React 节点视图时。
 
 ## 语言
 
@@ -17,6 +17,16 @@ schema 的 `toDOM` 仍是 `pre > code`，`data-language` 和 `language-*` 写在
 编辑和阅读都挂 `codeBlockViewPlugin`。节点视图换成外壳 `.mded-code-block`（上也有 `data-language`）：上面靠左是语言 `Select`，类名 `mded-code-lang`，`ariaLabel` 是「代码语言」，`dropdownWidth` 为 160，选项是语言表的 id；下面是 `pre`，正文槽是 `code`，`language-*` 和 `data-language` 写在这个 `code` 上。`onChange` 经 `updateAttributes` 走 `setNodeMarkup`，再归一一次。
 
 阅读态 `view.editable` 为假，`Select` 的 `disabled` 跟着它。插件的 `view.update` 再把已有 `button.mded-code-lang` 的 `disabled` 拨到和 `view.editable` 一致，模式切换不必重建节点。
+
+## 高亮
+
+`codeHighlightPlugin` 和语言视图一起挂在编辑态和阅读态。高亮不进文档，复制仍走上面的 `pre > code`。
+
+`shiki` 用 `shiki/core` 和 `shiki/engine/javascript`，只加载 `github-light`、`github-dark`，以及语言表里除 `plaintext` 以外的语法。这两套主题和 `app/web` 的 DiffView 相同。首次打开编辑器时异步加载；加载完成前代码块是纯文本。
+
+分词用 `codeToTokensWithThemes`，一次取出两套颜色。token 的 `offset` 相对整块文本。空白 token 和不是 `#` 十六进制的颜色丢掉。装饰是 `Decoration.inline`，class 为 `mded-token`，style 写入 `--shiki-light` 和 `--shiki-dark`。字色由样式表按外壳 `data-theme` 选择，切换主题不再分词。块的底色不变。
+
+同一 `code_block` 节点引用会记住区间。块里的字变了才整块重算。组字期间沿用上一份装饰，结束后再算。`plaintext` 和空块不上色。
 
 ## Select
 

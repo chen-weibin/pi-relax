@@ -9,7 +9,7 @@
 - [md-editor-schema.md](md-editor-schema.md) — 节点、mark 和 `DocJson`。查阅时机：加一种块或 mark、改 attrs，或调用方要组装 JSON 时。
 - [md-editor-markdown.md](md-editor-markdown.md) — `markdownToDocJson` 收什么、序列化写成什么、哪些语法被丢掉。查阅时机：改导入导出，或改测试页示例时。
 - [md-editor-input.md](md-editor-input.md) — 编辑态和阅读态的插件、命令键、输入规则、颜色浮层、定界符。查阅时机：改快捷键、行首语法、链接点击、任务勾选或上色时。
-- [md-editor-code.md](md-editor-code.md) — 代码块、语言表、语言下拉 `Select`、React 节点视图。查阅时机：改围栏、语言按钮或节点视图时。
+- [md-editor-code.md](md-editor-code.md) — 代码块、语言表、语言下拉 `Select`、代码高亮、React 节点视图。查阅时机：改围栏、语言按钮、高亮或节点视图时。
 - [md-editor-theme.md](md-editor-theme.md) — `theme` / `themes`、token 和 `.mded` 样式。查阅时机：改亮暗色、局部覆盖，或改正文、列表、代码块外观时。
 
 ## 公开出口
@@ -66,7 +66,7 @@ src/editor/types.ts       DocJson / BlockJson
 src/editor/json.ts        Markdown 进出
 src/editor/nodes/         一种节点一个文件
 src/editor/marks/         一种 mark 一个文件；color.ts 只做十六进制归一
-src/editor/plugins/       输入、键、占位、任务、链接、颜色、定界符、代码块视图
+src/editor/plugins/       输入、键、占位、任务、链接、颜色、定界符、代码块视图、代码高亮
 src/editor/codeLanguages.ts
 src/editor/reactNodeView.ts
 ```
@@ -103,7 +103,7 @@ src/editor/reactNodeView.ts
 
 ## 构建
 
-`react` 和 `react-dom` 是 peer（`^19`）。`tsdown.config.mjs` 在共享选项上加 `platform: 'neutral'`、`entry: ['src/index.tsx']`，并保留 `fixedExtension: false`。JSX 用 `react-jsx`。`deps.neverBundle` 含 `react`、`react-dom`、ProseMirror 各包、`markdown-it`、`@floating-ui/react`、`cmdk`、`classnames`，以及 `/\.css$/`。产物保留 `import "./styles/base.css"`。构建脚本把 `src/styles/*.css` 抄到 `dist/styles/`。没有对外的 CSS export。`src/css.d.ts` 声明 `*.css`，供本包 `tsc` 用。
+`react` 和 `react-dom` 是 peer（`^19`）。`tsdown.config.mjs` 在共享选项上加 `platform: 'neutral'`、`entry: ['src/index.tsx']`，并保留 `fixedExtension: false`。JSX 用 `react-jsx`。`deps.neverBundle` 含 `react`、`react-dom`、ProseMirror 各包、`markdown-it`、`@floating-ui/react`、`cmdk`、`classnames`、`shiki`，以及 `/\.css$/`。产物保留 `import "./styles/base.css"`。构建脚本把 `src/styles/*.css` 抄到 `dist/styles/`。没有对外的 CSS export。`src/css.d.ts` 声明 `*.css`，供本包 `tsc` 用。
 
 消费方 `tsc` 走 `import`，读 `dist`。跑测试页的 `typecheck` 或 `build` 之前，先构建这个包。Vite 开发带 `development` 条件，读 `src/index.tsx`；`optimizeDeps.exclude` 含 `@relax/md-editor`。
 
