@@ -81,7 +81,7 @@ src/editor/reactNodeView.ts
 
 ## 测试页
 
-`app/mdplayground`，包名 `@relax/mdplayground`。开发命令是根目录的 `pnpm dev:mdplayground`，不进 `pnpm dev`。端口用 Vite 默认值，被占用就顺延。
+`app/mdplayground`，包名 `@relax/mdplayground`。开发命令是根目录的 `pnpm dev:mdplayground`，不进 `pnpm dev`。端口用 Vite 默认值，被占用就顺延。站点图标是 `public/favicon.png`（800×800），`index.html` 用 `rel="icon"` 指向它。
 
 页面从 `@relax/md-editor` 引入 `MdEditor`、`markdownToDocJson`、`DocJson`、`MdEditorMode`、`MdEditorTheme`。`MdEditor` 从第一帧受控。`onChange` 交出的同一引用写回 state，编辑器会跳过 `setValue`。
 
