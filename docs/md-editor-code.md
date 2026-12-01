@@ -1,0 +1,39 @@
+# 代码块和语言下拉
+
+围栏节点、语言表、编辑时的语言按钮，以及按钮用的 `Select`。Enter 把段落收成围栏的规则在 [md-editor-input.md](md-editor-input.md)（查阅时机：改「三个反引号后按 Enter」时）。节点规格和 JSON 在 [md-editor-schema.md](md-editor-schema.md)（查阅时机：改 `code_block` 的 content 或 attrs 时）。往返在 [md-editor-markdown.md](md-editor-markdown.md)（查阅时机：改围栏怎么写出时）。
+
+查阅时机：改支持的语言、语言按钮、下拉，或 React 节点视图时。
+
+## 语言
+
+`src/editor/codeLanguages.ts` 的 `supportedCodeLanguages`：`plaintext`、`javascript`、`typescript`、`tsx`、`jsx`、`python`、`json`、`css`、`html`、`bash`。
+
+`normalizeCodeLanguage` 只取第一个词，转小写。`js` → `javascript`，`ts` → `typescript`。空串和不认识的落到 `plaintext`。
+
+## 两套 DOM
+
+schema 的 `toDOM` 仍是 `pre > code`，`data-language` 和 `language-*` 写在 `pre` 上。`EditorCore` 没有自定义 clipboard serializer，复制走这份。
+
+编辑和阅读都挂 `codeBlockViewPlugin`。节点视图换成外壳 `.mded-code-block`（上也有 `data-language`）：上面靠左是语言 `Select`，类名 `mded-code-lang`，`ariaLabel` 是「代码语言」，`dropdownWidth` 为 160，选项是语言表的 id；下面是 `pre`，正文槽是 `code`，`language-*` 和 `data-language` 写在这个 `code` 上。`onChange` 经 `updateAttributes` 走 `setNodeMarkup`，再归一一次。
+
+阅读态 `view.editable` 为假，`Select` 的 `disabled` 跟着它。插件的 `view.update` 再把已有 `button.mded-code-lang` 的 `disabled` 拨到和 `view.editable` 一致，模式切换不必重建节点。
+
+## Select
+
+`src/ui/Select.ts`，用 `createElement` 写，测试能在 `node --experimental-strip-types` 里跑。不从包入口导出。现在只有代码块语言按钮使用。
+
+props：`value` / `defaultValue` / `onChange` / `placeholder`（默认 `选择...`）/ `disabled` / `className` / `options` / `loadOptions` / `pageSize`（20）/ `searchable`（默认关）/ `debounceMs`（200）/ `placement`（默认 `bottom-start`）/ `dropdownWidth`（`'trigger'` 或像素数）/ `theme` / `ariaLabel`。选项是 `{ value, label, disabled? }`。
+
+`options` 且不搜索时整表渲染。`searchable` 且不是懒加载时按 label 本地过滤。只有 `loadOptions` 时按页拉取，滚到距底部 8px 继续要下一页。搜索框是下拉里的 `input.mded-select-search`，占位 `搜索...`。`shouldFilter` 关掉。选中和悬停用 `is-selected` / `is-hovered`。空列表写「暂无结果」，加载中写「加载中...」，没有下一页写「没有更多了」。
+
+没传 `theme` 时，打开浮层从触发器最近的 `[data-theme]` 读，没有则 `light`。浮层用 `FloatingPortal`。根优先是这个 `[data-theme]` 外壳，这时不写浮层自己的 `data-theme`，外壳上的变量还能继承。找不到外壳，或传了 `theme`，浮层自己写 `data-theme`。浮层 `mousedown` 先 `preventDefault`，避免点选项时改掉选区。中间件是 `offset(6)`、`flip`、`shift({ padding: 4 })`。
+
+语言按钮不传 `searchable`，也不传 `loadOptions`。触发器按文字收缩，列表宽 160，从左边展开。外观在 [md-editor-theme.md](md-editor-theme.md) 的 `.mded-select`（查阅时机：改下拉高度或代码块按钮对齐时）。
+
+## React 节点视图
+
+`src/editor/reactNodeView.ts`。不进 `schema.ts`，不从包入口导出。编辑器里只有 `code_block` 使用 `createReactNodeView`。`createReactMarkView` 有实现和测试，当前没有 mark 走它；颜色和链接仍是 schema 的 `toDOM`。
+
+节点用 `createReactNodeView(Component, options)` 挂到 `nodeViews`。每个视图自己 `createRoot`。可编辑正文是单独的 `contentDOM`，组件里用 `NodeViewContent` 占槽。工厂返回前 `flushSync` 把槽画出来，再把 `contentDOM` 挂进 `[data-node-view-content]`。`className` 以及 `data-*` / `aria-*` 写到 `contentDOM` 上，不是写到占位元素上。代码块把 `contentDOM` 指定成 `code`。
+
+`update` 只在节点类型变了时返回 false。节点和 decorations 还是原来的引用就跳过 React。`ignoreMutation` 忽略壳层和 `contentDOM` 自己的属性变更，不忽略选区和正文内部变更。`stopEvent` 把 `contentDOM` 里的事件交给编辑器；壳层上的按钮、输入框和 `[data-node-view-stop-event="true"]` 拦住。拖拽和剪贴板事件不拦。节点 `updateAttributes` 走 `setNodeMarkup`。mark 的 `updateAttributes` 只改这个视图所在的那一段连续 mark。

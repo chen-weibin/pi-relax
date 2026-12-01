@@ -1,0 +1,60 @@
+# 编辑器 schema 和 JSON
+
+当前节点、mark，以及调用方能组装的 `DocJson`。外壳和 `value` 见 [md-editor.md](md-editor.md)（查阅时机：接组件或改受控约定时）。Markdown 怎么进这些节点见 [md-editor-markdown.md](md-editor-markdown.md)（查阅时机：改导入导出时）。
+
+查阅时机：加一种块或 mark、改 content 表达式或 attrs，或在包外写一份 `DocJson` 时。
+
+`schema.ts` 用 `nodes/index.ts` 和 `marks/index.ts` `new Schema`。运行时校验在 `nodeFromJSON`。`toJSON()` 的返回值是 `any`，`getValue`、`createEmptyDocJson` 和 `markdownToDocJson` 各断言成 `DocJson`。
+
+## 节点
+
+`nodes/index.ts` 的顺序就是 schema 顺序：`doc`、`paragraph`、`heading`、`blockquote`、`horizontal_rule`、`code_block`、`bullet_list`、`ordered_list`、`list_item`、`task_list`、`task_item`、`text`。
+
+| 节点 | content | group | 其它 |
+| --- | --- | --- | --- |
+| `doc` | `block+` | | |
+| `paragraph` | `inline*` | `block` | |
+| `heading` | `inline*` | `block` | `defining`。`attrs.level` 默认 `1`，DOM 是 `h1`–`h6` |
+| `blockquote` | `block+` | `block` | `defining` |
+| `horizontal_rule` | 无 | `block` | 叶子 |
+| `code_block` | `text*` | `block` | `marks: ''`，`code: true`，`defining`。`attrs.language` 默认 `plaintext`。规格里的 `toDOM` 是 `pre > code`，`data-language` 和 `language-*` 写在 `pre` 上。编辑时的外壳见 [md-editor-code.md](md-editor-code.md)（查阅时机：改语言按钮或节点视图时） |
+| `bullet_list` | `list_item+` | `block` | DOM 是 `ul` |
+| `ordered_list` | `list_item+` | `block` | `attrs.order` 默认 `1`。`order === 1` 时 `ol` 不写 `start` |
+| `list_item` | `(paragraph \| task_list) block*` | 无 | `defining`。只能出现在列表里。带 `mded-task` 的 `li` 不收成这项 |
+| `task_list` | `task_item+` | `block` | DOM 是 `ul.mded-task-list`，`parseDOM` priority 60，盖过普通 `ul` |
+| `task_item` | `paragraph block*` | 无 | `defining`。`attrs.checked` 默认 `false`。DOM 是 `li.mded-task`，`data-checked` 为 `true` 或 `false` |
+| `text` | | `inline` | |
+
+`list_item` 和 `task_item` 不属于 `block`，不进 `BlockJson`。
+
+## Mark
+
+`marks/index.ts` 的顺序：`link`、`em`、`strong`、`strike`、`text_color`、`background_color`、`code`。
+
+| mark | attrs | DOM |
+| --- | --- | --- |
+| `link` | `href`，默认 `''`。`inclusive: false` | `a[href]` |
+| `em` | 无 | `em` |
+| `strong` | 无 | `strong` |
+| `strike` | 无 | 解析认 `s` 和 `del`，写出 `s` |
+| `text_color` | `color`，必有，没有默认值 | `span`，`style` 的 `color`；也认 `font[color]`。只留 `#rgb` / `#rrggbb`，`#rgb` 展成 `#rrggbb` |
+| `background_color` | 同上 | `span`，`style` 的 `background-color` |
+| `code` | 无 | `code`。`code: true`，`excludes: '_'`，不能和别的 mark 叠在同一段文字上 |
+
+颜色归一在 `marks/color.ts` 的 `normalizeHexColor`。颜色名和 `rgb()` 得到空串，规格的 `getAttrs` 返回 `false`，不收成 mark。
+
+## JSON
+
+`types.ts` 把节点 JSON 收成三层。各节点自己的类型写在对应文件里，从 `types.ts` 再导出。
+
+- `InlineJson` 现在只有 `TextJson`：`type: 'text'`，`text` 必有。没有 mark 时不写 `marks`。
+- `BlockJson` 是 `ParagraphJson | HeadingJson | BlockquoteJson | HorizontalRuleJson | CodeBlockJson | BulletListJson | OrderedListJson | TaskListJson`。
+- `DocJson` 是 `type: 'doc'`，`content` 是一块或多块 `BlockJson`（`[BlockJson, ...BlockJson[]]`）。空数组过不了类型检查。`DocJson` 放在 `types.ts`，`doc.ts` 不再写一份。
+
+没有 attrs 的节点不写 `attrs`。`paragraph` 和 `heading` 没有子节点时不写 `content`。`blockquote`、两种列表、`task_list`、`list_item`、`task_item` 的 `content` 必有，至少一块（或一项）。`horizontal_rule` 没有 content。`code_block` 的 `attrs.language` 必有；没有正文时不写 `content`，有正文时只有不带 mark 的文本。`heading` 的 `attrs.level` 必有。`ordered_list` 的 `attrs.order` 必有。`task_item` 的 `attrs.checked` 必有。
+
+`marks` 的联合是 `MarkJson`：`link`（`attrs.href`）、`em`、`strong`、`strike`、`text_color`（`attrs.color`）、`background_color`（`attrs.color`）、`code`。
+
+空文档是 `{ type: 'doc', content: [{ type: 'paragraph' }] }`，由 `createEmptyDocJson()` 用 schema 生成。这个函数不从包入口导出。
+
+加一种块或行内节点时，在节点文件里写规格和 JSON 类型，收进 `nodes/index.ts`，再放进 `BlockJson` 或 `InlineJson`。加 mark 时同样收进 `marks/index.ts` 和 `MarkJson`。
