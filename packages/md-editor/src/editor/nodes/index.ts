@@ -7,6 +7,7 @@ import { horizontalRule } from './horizontalRule.ts'
 import { listItem } from './listItem.ts'
 import { orderedList } from './orderedList.ts'
 import { paragraph } from './paragraph.ts'
+import { table, tableCell, tableHeader, tableRow } from './table.ts'
 import { taskItem } from './taskItem.ts'
 import { taskList } from './taskList.ts'
 import { text } from './text.ts'
@@ -23,5 +24,9 @@ export const nodes = {
 	list_item: listItem,
 	task_list: taskList,
 	task_item: taskItem,
+	table,
+	table_row: tableRow,
+	table_cell: tableCell,
+	table_header: tableHeader,
 	text,
 }

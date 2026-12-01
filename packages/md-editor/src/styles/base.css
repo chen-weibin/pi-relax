@@ -132,6 +132,33 @@
 	border-top: 2px solid var(--md-editor-rule);
 }
 
+.mded table {
+	width: 100%;
+	margin: 0 0 var(--md-editor-paragraph-gap);
+	border-collapse: collapse;
+}
+
+.mded td,
+.mded th {
+	border: 1px solid var(--md-editor-border);
+	padding: var(--md-editor-space-8) var(--md-editor-space-12);
+	vertical-align: top;
+	text-align: left;
+}
+
+.mded th {
+	font-weight: 600;
+}
+
+.mded td > :last-child,
+.mded th > :last-child {
+	margin-bottom: 0;
+}
+
+.mded .selectedCell {
+	background: var(--md-editor-selection);
+}
+
 .mded.ProseMirror-focused {
 	outline: none;
 }

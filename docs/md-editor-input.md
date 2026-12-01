@@ -6,9 +6,9 @@
 
 ## 两套插件
 
-编辑态顺序：`history()`、块和 mark 的输入规则、粘贴链接、命令 keymap、Enter 链、`baseKeymap`、占位、任务勾选、链接点击、颜色浮层、定界符、代码块语言视图、代码高亮。
+编辑态顺序：`history()`、块和 mark 的输入规则、粘贴链接、表内 `Tab` / `Shift-Tab`、`tableEditing()`、命令 keymap、Enter 链、`baseKeymap`、占位、任务勾选、链接点击、颜色浮层、定界符、代码块语言视图、代码高亮。
 
-阅读态只有占位、链接点击、同一份代码块语言视图和代码高亮。不挂 history、输入规则、命令键、Enter 链、`baseKeymap`、任务勾选、颜色浮层、定界符。已经上过的颜色仍由 schema 画出来。阅读态卸下 history 后撤销栈丢掉。
+阅读态只有占位、链接点击、同一份代码块语言视图和代码高亮。不挂 history、输入规则、表内移动、`tableEditing()`、命令键、Enter 链、`baseKeymap`、任务勾选、颜色浮层、定界符。已经上过的颜色仍由 schema 画出来。阅读态卸下 history 后撤销栈丢掉。表仍由 schema 画出。
 
 `baseKeymap` 负责普通 Enter、Backspace，不进命令表。
 
@@ -25,7 +25,7 @@
 | `sinkListItem` / `liftListItem` | `Tab` / `Shift-Tab` | 下沉或抬起。第一项、不在列表里时 `sink` 返回 false，不拦 Tab。顶层项 `lift` 会抬出列表 |
 | `bold` / `italic` / `code` / `strike` / `link` | `Mod-b` / `Mod-i` / `Mod-e` / `Mod-Shift-x` / `Mod-k` | `toggleMark` |
 
-`link` 不写入地址，`href` 用默认空串。已有链接再按一次去掉。引用、分隔线、代码块、任务列表没有单独命令。
+`link` 不写入地址，`href` 用默认空串。已有链接再按一次去掉。引用、分隔线、代码块、任务列表、表格没有单独命令。表内 `Tab` 到下一格，`Shift-Tab` 到上一格；已经是最后一格或第一格时返回 false，不新增行。阅读态不挂这层。`tableEditing()` 负责单元格选区、方向键和避免 Backspace 拆穿格子。表内的 `Tab` / `Shift-Tab` 先走这层，移动了就不再沉或抬列表。
 
 ## 输入规则
 

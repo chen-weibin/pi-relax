@@ -2,17 +2,21 @@ import MarkdownIt, { type Token } from 'markdown-it'
 import { normalizeCodeLanguage } from './codeLanguages.ts'
 import { normalizeHexColor } from './marks/color.ts'
 import type { MarkJson } from './marks/index.ts'
+import type { TableCellJson, TableJson, TableRowJson } from './nodes/table.ts'
 import { editorSchema } from './schema.ts'
 import type { BlockJson, DocJson, InlineJson, ListItemJson, ParagraphJson, TaskItemJson, TaskListJson } from './types'
 
 const md = new MarkdownIt({ html: true, linkify: false, typographer: false })
+
+// ponytail: 行内代码里的 | 先换成 U+E000，markdown-it 切列时不当成列界，读 token 时再换回。原文里的 U+E000 会被当成管道。
+const pipeSlot = '\uE000'
 
 export function createEmptyDocJson(): DocJson {
 	return editorSchema.nodes.doc.create(null, editorSchema.nodes.paragraph.create()).toJSON() as DocJson
 }
 
 export function markdownToDocJson(markdown: string): DocJson {
-	const blocks = markdown ? parseBlocks(md.parse(markdown, {})) : []
+	const blocks = markdown ? parseBlocks(md.parse(protectCodeSpanPipes(markdown), {})) : []
 	const json = blocks.length > 0 ? { type: 'doc', content: blocks } : createEmptyDocJson()
 	return editorSchema.nodeFromJSON(json).toJSON() as DocJson
 }
@@ -21,7 +25,7 @@ export function docJsonToMarkdown(doc: DocJson): string {
 	return doc.content.map(serializeBlock).join('\n\n')
 }
 
-function parseBlocks(tokens: Token[]): BlockJson[] {
+function parseBlocks(tokens: Token[], allowTable = true): BlockJson[] {
 	const blocks: BlockJson[] = []
 	let depth = 0
 	let index = 0
@@ -29,9 +33,16 @@ function parseBlocks(tokens: Token[]): BlockJson[] {
 	while (index < tokens.length) {
 		const token = tokens[index]
 		if (!token) break
+		if (allowTable && depth === 0 && token.type === 'table_open') {
+			const close = closeAt(tokens, index, 'table_open', 'table_close')
+			const table = tableBlock(tokens.slice(index + 1, close))
+			if (table) blocks.push(table)
+			index = close + 1
+			continue
+		}
 		if (depth === 0 && token.type === 'blockquote_open') {
 			const close = closeAt(tokens, index, 'blockquote_open', 'blockquote_close')
-			blocks.push(blockquoteBlock(parseBlocks(tokens.slice(index + 1, close))))
+			blocks.push(blockquoteBlock(parseBlocks(tokens.slice(index + 1, close), false)))
 			index = close + 1
 			continue
 		}
@@ -85,14 +96,123 @@ function parseListItems(tokens: Token[]) {
 			continue
 		}
 		const close = closeAt(tokens, index, 'list_item_open', 'list_item_close')
-		items.push(listItemBlock(parseBlocks(tokens.slice(index + 1, close))))
+		items.push(listItemBlock(parseBlocks(tokens.slice(index + 1, close), false)))
 		index = close + 1
 	}
 	return items
 }
 
+function tableBlock(tokens: Token[]): TableJson | null {
+	const rows: TableRowJson[] = []
+	let index = 0
+	while (index < tokens.length) {
+		const token = tokens[index]
+		if (!token) break
+		if (token.type !== 'tr_open') {
+			index += 1
+			continue
+		}
+		const close = closeAt(tokens, index, 'tr_open', 'tr_close')
+		const row = tableRow(tokens.slice(index + 1, close))
+		if (row) rows.push(row)
+		index = close + 1
+	}
+	const first = rows[0]
+	if (!first) return null
+	return { type: 'table', content: [first, ...rows.slice(1)] }
+}
+
+function tableRow(tokens: Token[]): TableRowJson | null {
+	const cells: TableCellJson[] = []
+	let index = 0
+	while (index < tokens.length) {
+		const token = tokens[index]
+		if (!token) break
+		if (token.type !== 'th_open' && token.type !== 'td_open') {
+			index += 1
+			continue
+		}
+		const closeName = token.type === 'th_open' ? 'th_close' : 'td_close'
+		const close = closeAt(tokens, index, token.type, closeName)
+		const inline = tokens.slice(index + 1, close).find((child) => child.type === 'inline')
+		cells.push({
+			type: token.type === 'th_open' ? 'table_header' : 'table_cell',
+			content: [paragraphFromInline(inline)],
+		})
+		index = close + 1
+	}
+	const first = cells[0]
+	if (!first) return null
+	return { type: 'table_row', content: [first, ...cells.slice(1)] }
+}
+
+function paragraphFromInline(token: Token | undefined): ParagraphJson {
+	const content = inlineText(token)
+	const paragraph: ParagraphJson = { type: 'paragraph' }
+	if (content.length > 0) paragraph.content = content
+	return paragraph
+}
+
+function protectCodeSpanPipes(markdown: string) {
+	const lines = markdown.split('\n')
+	let fence: { char: string; len: number } | null = null
+	return lines
+		.map((line) => {
+			const marker = fenceMarker(line)
+			if (!fence && marker) {
+				fence = marker
+				return line
+			}
+			if (fence && marker && marker.char === fence.char && marker.len >= fence.len && marker.rest === '') {
+				fence = null
+				return line
+			}
+			if (fence) return line
+			return protectLine(line)
+		})
+		.join('\n')
+}
+
+function fenceMarker(line: string) {
+	const match = /^(?: {0,3})(`{3,}|~{3,})(.*)$/.exec(line)
+	const marker = match?.[1]
+	if (!marker) return null
+	return { char: marker[0] ?? '`', len: marker.length, rest: (match?.[2] ?? '').trim() }
+}
+
+function protectLine(line: string) {
+	let out = ''
+	let index = 0
+	while (index < line.length) {
+		const current = line[index]
+		if (current === '\\' && line[index + 1]) {
+			out += current + line[index + 1]
+			index += 2
+			continue
+		}
+		if (current === '`') {
+			let ticks = 0
+			while (line[index + ticks] === '`') ticks += 1
+			const marker = '`'.repeat(ticks)
+			const closer = line.indexOf(marker, index + ticks)
+			if (closer >= 0) {
+				out += line.slice(index, closer + ticks).replaceAll('|', pipeSlot)
+				index = closer + ticks
+				continue
+			}
+		}
+		out += current ?? ''
+		index += 1
+	}
+	return out
+}
+
+function restorePipes(text: string) {
+	return text.replaceAll(pipeSlot, '|')
+}
+
 function codeBlockFromFence(token: Token): BlockJson {
-	const text = token.content.replace(/\n$/, '')
+	const text = restorePipes(token.content.replace(/\n$/, ''))
 	const block: BlockJson = { type: 'code_block', attrs: { language: normalizeCodeLanguage(token.info) } }
 	if (text) block.content = [{ type: 'text', text }]
 	return block
@@ -233,10 +353,10 @@ function inlineText(token: Token | undefined): InlineJson[] {
 			continue
 		}
 		if (child.type === 'code_inline') {
-			pushInline(nodes, child.content, [{ type: 'code' }])
+			pushInline(nodes, restorePipes(child.content), [{ type: 'code' }])
 			continue
 		}
-		if (child.type === 'text') pushInline(nodes, child.content, stack)
+		if (child.type === 'text') pushInline(nodes, restorePipes(child.content), stack)
 	}
 	return nodes
 }
@@ -354,6 +474,7 @@ function serializeBlock(block: BlockJson): string {
 	if (block.type === 'bullet_list') return serializeList(block.content, null)
 	if (block.type === 'ordered_list') return serializeList(block.content, block.attrs.order)
 	if (block.type === 'task_list') return serializeTaskList(block)
+	if (block.type === 'table') return serializeTable(block)
 	const text = serializeInline(block.content)
 	if (block.type === 'heading') return `${'#'.repeat(block.attrs.level)} ${text}`
 	return text
@@ -398,6 +519,53 @@ function wrapMarks(text: string, marks: readonly MarkJson[]) {
 			: '',
 	].filter(Boolean)
 	return styles.length > 0 ? `<span style="${styles.join('; ')};">${value}</span>` : value
+}
+
+function serializeTable(table: TableJson) {
+	const width = table.content.reduce((max, row) => Math.max(max, row.content.length), 1)
+	const lines = table.content.map((row) => serializeTableRow(row, width))
+	const separator = `| ${Array.from({ length: width }, () => '---').join(' | ')} |`
+	const [header, ...body] = lines
+	return [header, separator, ...body].join('\n')
+}
+
+function serializeTableRow(row: TableRowJson, width: number) {
+	const cells: string[] = []
+	for (let index = 0; index < width; index += 1) {
+		const cell = row.content[index]
+		cells.push(cell ? escapeTableCell(serializeCell(cell)) : '')
+	}
+	return `| ${cells.join(' | ')} |`
+}
+
+function serializeCell(cell: TableCellJson) {
+	return cell.content.map((block) => serializeBlock(block).replace(/[ \t]*\n[ \t]*/g, ' ')).join(' ')
+}
+
+function escapeTableCell(text: string) {
+	let out = ''
+	let index = 0
+	while (index < text.length) {
+		if (text[index] === '`') {
+			let ticks = 0
+			while (text[index + ticks] === '`') ticks += 1
+			const marker = '`'.repeat(ticks)
+			const closer = text.indexOf(marker, index + ticks)
+			if (closer >= 0) {
+				out += text.slice(index, closer + ticks)
+				index = closer + ticks
+				continue
+			}
+		}
+		if (text[index] === '|') {
+			out += '\\|'
+			index += 1
+			continue
+		}
+		out += text[index] ?? ''
+		index += 1
+	}
+	return out
 }
 
 function serializeList(items: readonly ListItemJson[], start: number | null) {

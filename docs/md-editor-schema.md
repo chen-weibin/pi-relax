@@ -8,7 +8,7 @@
 
 ## 节点
 
-`nodes/index.ts` 的顺序就是 schema 顺序：`doc`、`paragraph`、`heading`、`blockquote`、`horizontal_rule`、`code_block`、`bullet_list`、`ordered_list`、`list_item`、`task_list`、`task_item`、`text`。
+`nodes/index.ts` 的顺序就是 schema 顺序：`doc`、`paragraph`、`heading`、`blockquote`、`horizontal_rule`、`code_block`、`bullet_list`、`ordered_list`、`list_item`、`task_list`、`task_item`、`table`、`table_row`、`table_cell`、`table_header`、`text`。
 
 | 节点 | content | group | 其它 |
 | --- | --- | --- | --- |
@@ -23,9 +23,13 @@
 | `list_item` | `(paragraph \| task_list) block*` | 无 | `defining`。只能出现在列表里。带 `mded-task` 的 `li` 不收成这项 |
 | `task_list` | `task_item+` | `block` | DOM 是 `ul.mded-task-list`，`parseDOM` priority 60，盖过普通 `ul` |
 | `task_item` | `paragraph block*` | 无 | `defining`。`attrs.checked` 默认 `false`。DOM 是 `li.mded-task`，`data-checked` 为 `true` 或 `false` |
+| `table` | `table_row+` | `block` | 规格来自 `prosemirror-tables` 的 `tableNodes`，`cellContent` 是 `block+`。DOM 是 `table > tbody` |
+| `table_row` | `(table_cell \| table_header)*` | 无 | DOM 是 `tr` |
+| `table_cell` | `block+` | 无 | DOM 是 `td`。`attrs` 是库自带的 `colspan`（默认 1）、`rowspan`（默认 1）、`colwidth`（默认 `null`）。没有对齐属性 |
+| `table_header` | `block+` | 无 | DOM 是 `th`。attrs 与 `table_cell` 相同 |
 | `text` | | `inline` | |
 
-`list_item` 和 `task_item` 不属于 `block`，不进 `BlockJson`。
+`list_item`、`task_item`、`table_row`、`table_cell`、`table_header` 不属于 `block`，不进 `BlockJson`。
 
 ## Mark
 
@@ -48,10 +52,10 @@
 `types.ts` 把节点 JSON 收成三层。各节点自己的类型写在对应文件里，从 `types.ts` 再导出。
 
 - `InlineJson` 现在只有 `TextJson`：`type: 'text'`，`text` 必有。没有 mark 时不写 `marks`。
-- `BlockJson` 是 `ParagraphJson | HeadingJson | BlockquoteJson | HorizontalRuleJson | CodeBlockJson | BulletListJson | OrderedListJson | TaskListJson`。
+- `BlockJson` 是 `ParagraphJson | HeadingJson | BlockquoteJson | HorizontalRuleJson | CodeBlockJson | BulletListJson | OrderedListJson | TaskListJson | TableJson`。
 - `DocJson` 是 `type: 'doc'`，`content` 是一块或多块 `BlockJson`（`[BlockJson, ...BlockJson[]]`）。空数组过不了类型检查。`DocJson` 放在 `types.ts`，`doc.ts` 不再写一份。
 
-没有 attrs 的节点不写 `attrs`。`paragraph` 和 `heading` 没有子节点时不写 `content`。`blockquote`、两种列表、`task_list`、`list_item`、`task_item` 的 `content` 必有，至少一块（或一项）。`horizontal_rule` 没有 content。`code_block` 的 `attrs.language` 必有；没有正文时不写 `content`，有正文时只有不带 mark 的文本。`heading` 的 `attrs.level` 必有。`ordered_list` 的 `attrs.order` 必有。`task_item` 的 `attrs.checked` 必有。
+没有 attrs 的节点不写 `attrs`。`paragraph` 和 `heading` 没有子节点时不写 `content`。`blockquote`、两种列表、`task_list`、`list_item`、`task_item`、`table`、`table_row`、`table_cell`、`table_header` 的 `content` 必有，至少一块（或一行、一格）。格子里至少一块，空格子是一个空段落。`colspan`、`rowspan`、`colwidth` 等于默认时不写 `attrs`。`horizontal_rule` 没有 content。`code_block` 的 `attrs.language` 必有；没有正文时不写 `content`，有正文时只有不带 mark 的文本。`heading` 的 `attrs.level` 必有。`ordered_list` 的 `attrs.order` 必有。`task_item` 的 `attrs.checked` 必有。
 
 `marks` 的联合是 `MarkJson`：`link`（`attrs.href`）、`em`、`strong`、`strike`、`text_color`（`attrs.color`）、`background_color`（`attrs.color`）、`code`。
 

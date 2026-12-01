@@ -18,6 +18,7 @@ export default defineConfig({
 			'prosemirror-history',
 			'prosemirror-inputrules',
 			'prosemirror-schema-list',
+			'prosemirror-tables',
 			'markdown-it',
 			'@floating-ui/react',
 			'cmdk',

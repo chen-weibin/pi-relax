@@ -2,7 +2,7 @@
 
 `theme`、`themes` 和 `.mded` 的样式。外壳怎么写 `data-theme` 见 [md-editor.md](md-editor.md)（查阅时机：改组件 props 时）。颜色浮层的色值在 [md-editor-input.md](md-editor-input.md)（查阅时机：改可选颜色，而不是改面板间距时）。
 
-查阅时机：改亮色或暗色的变量、`themes` 能覆盖哪些键，或改正文、列表、代码块、下拉的外观时。
+查阅时机：改亮色或暗色的变量、`themes` 能覆盖哪些键，或改正文、列表、表格、代码块、下拉的外观时。
 
 ## 怎么套上
 
@@ -45,6 +45,8 @@
 引用下边距是段距，左边 3px 品牌色，底是 `--md-editor-quote-bg`，内边距上下 8px、左右 16px，字色 `--md-editor-text-2`。最后一块的下边距去掉。
 
 分隔线 2px `--md-editor-rule`，上下边距 16px。
+
+表格 `width: 100%`，`border-collapse: collapse`，下边距是段距。`td` / `th` 边框 1px `--md-editor-border`，内边距上下 8px、左右 12px，顶对齐，左对齐。表头字重 600。格子里最后一块的下边距去掉。`.selectedCell` 用选区色。不新加 token。
 
 列表下边距用段距，左内边距 `1.5em`。Tailwind preflight 会清掉标记，这里把 `ol` 设回 `decimal`。`ul` 的标记按 `disc`、`circle`、`square` 循环，选择器写到 12 层，再深仍是第 12 层的 `square`。圆点和序号用 `li::marker` 取品牌色，字重 600。`li > p`、`li > ul`、`li > ol` 的下边距是 0。
 

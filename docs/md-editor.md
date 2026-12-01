@@ -97,13 +97,13 @@ src/editor/reactNodeView.ts
 | `mdplayground.theme` | `dark` 才是暗色，其它情况是亮色 |
 | `mdplayground.sidebar-open` | `0` 收起，`1` 展开，缺省展开 |
 
-读写失败就忽略，当次操作仍留在页面上。「示例」用 `markdownToDocJson` 解析 `src/sampleMarkdown.ts`，整篇覆盖并写入 `mdplayground.doc`。示例只含当前往返能保住的语法。解析会丢掉的语法见 [md-editor-markdown.md](md-editor-markdown.md)（查阅时机：核对示例为什么没有表格或图片时）。
+读写失败就忽略，当次操作仍留在页面上。「示例」用 `markdownToDocJson` 解析 `src/sampleMarkdown.ts`，整篇覆盖并写入 `mdplayground.doc`。示例只含当前往返能保住的语法。解析会丢掉的语法见 [md-editor-markdown.md](md-editor-markdown.md)（查阅时机：核对示例为什么没有图片时）。
 
 壳层主题在 `src/theme.css`，变量前缀 `--pg-`，样式表不引用编辑器的 CSS。数值和编辑器主题对齐，暗色正文除外：壳是 `--pg-text: #f1f1f1`，编辑器正文是 `#d8d8d8`。`shell.css` 用 Tailwind v4，把 `--pg-*` 映成 `app`、`sidebar`、`surface`、`fg`、`border`。`--pg-*` 只写在 `[data-theme]` 上，所以同一组映射在这个选择器上再写一遍，工具类才能跟着主题变。顶栏切换时，壳的 `data-theme` 和 `MdEditor` 的 `theme` 一起变。
 
 ## 构建
 
-`react` 和 `react-dom` 是 peer（`^19`）。`tsdown.config.mjs` 在共享选项上加 `platform: 'neutral'`、`entry: ['src/index.tsx']`，并保留 `fixedExtension: false`。JSX 用 `react-jsx`。`deps.neverBundle` 含 `react`、`react-dom`、ProseMirror 各包、`markdown-it`、`@floating-ui/react`、`cmdk`、`classnames`、`shiki`，以及 `/\.css$/`。产物保留 `import "./styles/base.css"`。构建脚本把 `src/styles/*.css` 抄到 `dist/styles/`。没有对外的 CSS export。`src/css.d.ts` 声明 `*.css`，供本包 `tsc` 用。
+`react` 和 `react-dom` 是 peer（`^19`）。`tsdown.config.mjs` 在共享选项上加 `platform: 'neutral'`、`entry: ['src/index.tsx']`，并保留 `fixedExtension: false`。JSX 用 `react-jsx`。`deps.neverBundle` 含 `react`、`react-dom`、ProseMirror 各包（含 `prosemirror-tables`）、`markdown-it`、`@floating-ui/react`、`cmdk`、`classnames`、`shiki`，以及 `/\.css$/`。产物保留 `import "./styles/base.css"`。构建脚本把 `src/styles/*.css` 抄到 `dist/styles/`。没有对外的 CSS export。`src/css.d.ts` 声明 `*.css`，供本包 `tsc` 用。
 
 消费方 `tsc` 走 `import`，读 `dist`。跑测试页的 `typecheck` 或 `build` 之前，先构建这个包。Vite 开发带 `development` 条件，读 `src/index.tsx`；`optimizeDeps.exclude` 含 `@relax/md-editor`。
 

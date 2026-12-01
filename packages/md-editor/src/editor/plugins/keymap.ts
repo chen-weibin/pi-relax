@@ -2,6 +2,7 @@ import { baseKeymap, chainCommands, setBlockType, toggleMark } from 'prosemirror
 import { redo, undo } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list'
+import { goToNextCell, tableEditing } from 'prosemirror-tables'
 import { type Command, type Plugin } from 'prosemirror-state'
 import { editorSchema } from '../schema.ts'
 import { blockInputRules, codeBlockOnEnter, horizontalRuleOnEnter, linkSyntaxPlugin } from './inputRules.ts'
@@ -109,6 +110,8 @@ export function createEditorPlugins(
 		historyPlugin,
 		blockInputRules,
 		linkSyntaxPlugin,
+		keymap({ Tab: goToNextCell(1), 'Shift-Tab': goToNextCell(-1) }),
+		tableEditing(),
 		keymap(commandBindings(keybindings)),
 		keymap({ Enter: enterCommand }),
 		keymap(baseKeymap),

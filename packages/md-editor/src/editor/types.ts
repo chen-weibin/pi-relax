@@ -6,6 +6,7 @@ import type { HorizontalRuleJson } from './nodes/horizontalRule'
 import type { ListItemJson } from './nodes/listItem'
 import type { OrderedListJson } from './nodes/orderedList'
 import type { ParagraphJson } from './nodes/paragraph'
+import type { TableJson } from './nodes/table'
 import type { TaskItemJson } from './nodes/taskItem'
 import type { TaskListJson } from './nodes/taskList'
 import type { MarkJson } from './marks/index.ts'
@@ -22,6 +23,7 @@ export type {
 	ListItemJson,
 	OrderedListJson,
 	ParagraphJson,
+	TableJson,
 	TaskItemJson,
 	TaskListJson,
 }
@@ -37,6 +39,7 @@ export type BlockJson =
 	| BulletListJson
 	| OrderedListJson
 	| TaskListJson
+	| TableJson
 
 export type DocJson = {
 	type: 'doc'
