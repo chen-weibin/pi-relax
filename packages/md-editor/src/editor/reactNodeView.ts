@@ -32,7 +32,7 @@ export type ReactNodeViewOptions = {
 
 export type NodeViewContentProps = HTMLAttributes<HTMLElement> & {
 	as?: 'div' | 'span'
-}
+} & Record<`data-${string}`, string | undefined>
 
 const passThroughEvents = new Set(['dragstart', 'drag', 'dragend', 'dragover', 'dragenter', 'dragleave', 'drop', 'copy', 'paste', 'cut'])
 

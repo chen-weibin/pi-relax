@@ -1,4 +1,4 @@
-// ponytail: node:test 没有 DOM。这层只实现本测试会碰到的 createElement / classList / querySelector，没有布局和真实选区。
+// ponytail: node:test 没有 DOM。这层只实现本测试会碰到的 createElement / classList / querySelector / select 的 value 和 options，以及 change 冒泡。没有布局和真实选区。
 class NodeBase {
 	childNodes: DomNode[] = []
 	parentNode: DomNode | null = null
@@ -73,13 +73,26 @@ class TextNode extends NodeBase {
 
 type DomNode = ElementBase | TextNode | NodeBase
 
+type DomListener = {
+	fn: (event: Event) => void
+	capture: boolean
+}
+
+function captureFlag(options?: boolean | { capture?: boolean }) {
+	return typeof options === 'boolean' ? options : Boolean(options?.capture)
+}
+
 class HTMLElementBase extends ElementBase {
 	tagName = 'DIV'
 	attributes = new Map<string, string>()
 	dataset: Record<string, string> = {}
 	style = { setProperty() {}, removeProperty() {} }
 	contentEditable = 'inherit'
+	disabled = false
+	selected = false
 	classList: { add: (token: string) => void; remove: (token: string) => void; contains: (token: string) => boolean; length: number }
+	private listeners = new Map<string, DomListener[]>()
+	private storedValue: string | null = null
 
 	constructor() {
 		super()
@@ -122,9 +135,64 @@ class HTMLElementBase extends ElementBase {
 		this.attributes.delete(name)
 	}
 
-	addEventListener() {}
+	get value() {
+		if (this.storedValue != null) return this.storedValue
+		if (this.nodeName === 'OPTION') return this.getAttribute('value') ?? this.textContent
+		if (this.nodeName === 'SELECT') return this.options.find((option) => option.selected)?.value ?? ''
+		return ''
+	}
 
-	removeEventListener() {}
+	set value(next: string) {
+		this.storedValue = String(next)
+		if (this.nodeName !== 'SELECT') return
+		for (const option of this.options) option.selected = option.value === this.storedValue
+	}
+
+	get options() {
+		return this.childNodes.filter(
+			(child): child is HTMLElementBase => child instanceof HTMLElementBase && child.nodeName === 'OPTION',
+		)
+	}
+
+	addEventListener(type: string, fn: (event: Event) => void, options?: boolean | { capture?: boolean }) {
+		const capture = captureFlag(options)
+		const list = this.listeners.get(type) ?? []
+		list.push({ fn, capture })
+		this.listeners.set(type, list)
+	}
+
+	removeEventListener(type: string, fn: (event: Event) => void, options?: boolean | { capture?: boolean }) {
+		const capture = captureFlag(options)
+		const list = this.listeners.get(type)
+		if (!list) return
+		const index = list.findIndex((item) => item.fn === fn && item.capture === capture)
+		if (index >= 0) list.splice(index, 1)
+	}
+
+	dispatchEvent(event: Event) {
+		const path: HTMLElementBase[] = []
+		let current: DomNode | null = this
+		while (current instanceof HTMLElementBase) {
+			path.push(current)
+			current = current.parentNode
+		}
+		const fire = (element: HTMLElementBase, capture: boolean) => {
+			for (const item of [...(element.listeners.get(event.type) ?? [])]) {
+				if (item.capture !== capture) continue
+				item.fn.call(element, event)
+				if (event.cancelBubble) return true
+			}
+			return false
+		}
+		for (let index = path.length - 1; index >= 0; index -= 1) {
+			const element = path[index]
+			if (element && fire(element, true)) return true
+		}
+		for (const element of path) {
+			if (fire(element, false)) return true
+		}
+		return true
+	}
 
 	appendChild<T extends DomNode>(node: T) {
 		node.parentNode?.removeChild?.(node)
@@ -148,18 +216,21 @@ class HTMLElementBase extends ElementBase {
 	}
 
 	matches(selector: string): boolean {
-		if (selector.includes(',')) return selector.split(',').some((part) => this.matches(part.trim()))
-		const attrAt = selector.indexOf('[')
-		if (attrAt > 0) return this.nodeName === selector.slice(0, attrAt).toUpperCase() && this.matches(selector.slice(attrAt))
-		if (selector.startsWith('.')) return classes(this).includes(selector.slice(1))
-		if (selector.startsWith('[')) {
-			const body = selector.slice(1, -1)
+		const trimmed = selector.trim()
+		if (trimmed.includes(',')) return trimmed.split(',').some((part) => this.matches(part))
+		const classAt = trimmed.indexOf('.')
+		if (classAt > 0) return this.matches(trimmed.slice(0, classAt)) && this.matches(trimmed.slice(classAt))
+		const attrAt = trimmed.indexOf('[')
+		if (attrAt > 0) return this.nodeName === trimmed.slice(0, attrAt).toUpperCase() && this.matches(trimmed.slice(attrAt))
+		if (trimmed.startsWith('.')) return classes(this).includes(trimmed.slice(1))
+		if (trimmed.startsWith('[')) {
+			const body = trimmed.slice(1, -1)
 			const [name, raw] = body.split('=')
 			if (!name) return false
 			if (raw == null) return this.hasAttribute(name)
 			return this.getAttribute(name) === raw.replace(/^"|"$/g, '')
 		}
-		return this.nodeName === selector.toUpperCase()
+		return this.nodeName === trimmed.toUpperCase()
 	}
 
 	querySelector(selector: string): HTMLElementBase | null {
@@ -170,6 +241,19 @@ class HTMLElementBase extends ElementBase {
 			if (found) return found
 		}
 		return null
+	}
+
+	querySelectorAll(selector: string): HTMLElementBase[] {
+		const found: HTMLElementBase[] = []
+		const walk = (element: HTMLElementBase) => {
+			for (const child of element.childNodes) {
+				if (!(child instanceof HTMLElementBase)) continue
+				if (child.matches(selector)) found.push(child)
+				walk(child)
+			}
+		}
+		walk(this)
+		return found
 	}
 
 	closest(selector: string): HTMLElementBase | null {
@@ -185,7 +269,38 @@ class HTMLElementBase extends ElementBase {
 		return { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 }
 	}
 
-	focus() {}
+	remove() {
+		this.parentNode?.removeChild(this)
+	}
+
+	get parentElement(): HTMLElementBase | null {
+		return this.parentNode instanceof HTMLElementBase ? this.parentNode : null
+	}
+
+	get offsetWidth() {
+		return 0
+	}
+
+	get offsetHeight() {
+		return 0
+	}
+
+	get clientHeight() {
+		return 0
+	}
+
+	get scrollHeight() {
+		return 0
+	}
+
+	scrollTop = 0
+	scrollLeft = 0
+
+	focus() {
+		this.ownerDocument && (this.ownerDocument.activeElement = this)
+	}
+
+	scrollIntoView() {}
 
 	get firstChild() {
 		return this.childNodes[0] ?? null
@@ -224,6 +339,8 @@ class TestDocument {
 	constructor() {
 		this.body = this.createElement('body')
 		this.documentElement = this.createElement('html')
+		this.documentElement.appendChild(this.body)
+		this.activeElement = this.body
 	}
 
 	createElement(tag: string) {
@@ -290,6 +407,19 @@ class TestDocument {
 		return null
 	}
 
+	getElementById(id: string) {
+		const walk = (element: HTMLElementBase): HTMLElementBase | null => {
+			if (element.getAttribute('id') === id) return element
+			for (const child of element.childNodes) {
+				if (!(child instanceof HTMLElementBase)) continue
+				const found = walk(child)
+				if (found) return found
+			}
+			return null
+		}
+		return walk(this.documentElement)
+	}
+
 	addEventListener() {}
 
 	removeEventListener() {}
@@ -316,8 +446,16 @@ export function installTestDom() {
 	const document = new TestDocument()
 	host.document = document
 	host.window = globalThis
+	host.addEventListener = () => {}
+	host.removeEventListener = () => {}
 	host.getSelection = () => document.getSelection()
-	host.getComputedStyle = () => ({ getPropertyValue: () => '', removeProperty() {} })
+	host.getComputedStyle = () => ({
+		getPropertyValue: () => '0',
+		removeProperty() {},
+		overflow: 'visible',
+		position: 'static',
+		display: 'block',
+	})
 	host.innerHeight = 0
 	host.innerWidth = 0
 	host.MutationObserver = class {
@@ -327,4 +465,11 @@ export function installTestDom() {
 			return []
 		}
 	}
+	host.ResizeObserver = class {
+		observe() {}
+		unobserve() {}
+		disconnect() {}
+	}
+	host.requestAnimationFrame = (callback: (time: number) => void) => setTimeout(() => callback(0), 0)
+	host.cancelAnimationFrame = (id: number) => clearTimeout(id)
 }

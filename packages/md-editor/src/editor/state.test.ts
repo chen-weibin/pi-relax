@@ -4,6 +4,7 @@ import { history, redo, undo } from 'prosemirror-history'
 import type { EditorState } from 'prosemirror-state'
 import { createEditorState } from './EditorCore.ts'
 import { createEmptyDocJson } from './json.ts'
+import { codeBlockViewPlugin } from './plugins/codeBlockView.ts'
 import { commandBindings, createEditorPlugins } from './plugins/keymap.ts'
 import { markMarkersPlugin } from './plugins/markMarkers.ts'
 import { placeholderPlugin } from './plugins/placeholder.ts'
@@ -53,19 +54,21 @@ describe('editor state', () => {
 		assert.equal(again.state.doc.textContent, '新')
 	})
 
-	it('keeps editing plugins in edit mode and only the placeholder in read mode', () => {
+	it('keeps editing plugins in edit mode and the code block view in both modes', () => {
 		const historyPlugin = history()
 		const edit = createEditorPlugins(historyPlugin)
-		assert.equal(edit.length, 11)
+		assert.equal(edit.length, 12)
 		assert.equal(edit[0], historyPlugin)
 		assert.equal(edit[6], placeholderPlugin)
 		assert.equal(typeof edit[8]?.props.handleDOMEvents?.click, 'function')
 		assert.equal(typeof edit[9]?.spec.view, 'function')
 		assert.equal(edit[10], markMarkersPlugin)
+		assert.equal(edit[11], codeBlockViewPlugin)
 
 		const read = createEditorPlugins(historyPlugin, undefined, 'read')
-		assert.equal(read.length, 2)
+		assert.equal(read.length, 3)
 		assert.equal(read[0], placeholderPlugin)
 		assert.equal(typeof read[1]?.props.handleDOMEvents?.click, 'function')
+		assert.equal(read[2], codeBlockViewPlugin)
 	})
 })

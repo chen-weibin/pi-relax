@@ -72,7 +72,7 @@ describe('mark markers', () => {
 
 	it('stays off the read-mode plugin list', () => {
 		const historyPlugin = history()
-		assert.equal(createEditorPlugins(historyPlugin).at(-1), markMarkersPlugin)
+		assert.equal(createEditorPlugins(historyPlugin).includes(markMarkersPlugin), true)
 		assert.equal(createEditorPlugins(historyPlugin, undefined, 'read').includes(markMarkersPlugin), false)
 	})
 })

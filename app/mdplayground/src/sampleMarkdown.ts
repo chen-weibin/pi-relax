@@ -72,7 +72,28 @@ export const sampleMarkdown = `# 编辑器示例
 const value = 1
 \`\`\`
 
-行首写三个反引号，后面接 typescript，段尾按 Enter 变成代码块。\`js\` 收成 javascript，不认识的语言落到 plaintext。
+\`\`\`python
+def quicksort(items):
+    if len(items) < 2:
+        return items
+    pivot = items[0]
+    left = [item for item in items[1:] if item <= pivot]
+    right = [item for item in items[1:] if item > pivot]
+    return quicksort(left) + [pivot] + quicksort(right)
+\`\`\`
+
+\`\`\`javascript
+function printTable() {
+  for (let i = 1; i <= 9; i++) {
+    const row = []
+    for (let j = 1; j <= i; j++) row.push(\`\${j}×\${i}=\${i * j}\`)
+    console.log(row.join('  '))
+  }
+}
+printTable()
+\`\`\`
+
+行首写三个反引号，后面接 typescript，段尾按 Enter 变成代码块。\`js\` 收成 javascript，不认识的语言落到 plaintext。块上的语言控件会改围栏语言。
 
 ## 分隔线
 

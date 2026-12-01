@@ -16,6 +16,9 @@
 		"test": "node --experimental-strip-types --test \"src/**/*.test.ts\""
 	},
 	"dependencies": {
+		"@floating-ui/react": "^0.27.20",
+		"classnames": "^2.5.1",
+		"cmdk": "^1.1.1",
 		"markdown-it": "^14.3.3",
 		"prosemirror-commands": "^1.7.2",
 		"prosemirror-history": "^1.5.0",
