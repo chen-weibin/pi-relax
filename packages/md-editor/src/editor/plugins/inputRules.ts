@@ -1,6 +1,7 @@
 import { InputRule, inputRules, textblockTypeInputRule, wrappingInputRule } from 'prosemirror-inputrules'
 import type { MarkType, ResolvedPos } from 'prosemirror-model'
 import { Plugin, TextSelection, type Command, type EditorState, type Transaction } from 'prosemirror-state'
+import { normalizeCodeLanguage } from '../codeLanguages.ts'
 import { editorSchema } from '../schema.ts'
 
 const hashes = /^(#{1,6})\s$/
@@ -10,8 +11,10 @@ const ordered = /^(\d+)\.\s$/
 const ruleText = /^(-{3,}|\*{3,})$/
 const rule = /^(-{3,}|\*{3,}) $/
 const taskMarker = /^\[( |x|X)\] $/
+const fence = /^```([A-Za-z0-9_+-]*)$/
 
-const { heading, blockquote, bullet_list, ordered_list, horizontal_rule, task_list, task_item } = editorSchema.nodes
+const { heading, blockquote, bullet_list, ordered_list, horizontal_rule, code_block, paragraph, task_list, task_item } =
+	editorSchema.nodes
 const { strong, em, code, strike, link } = editorSchema.marks
 const skipCode = { inCodeMark: false } as const
 
@@ -130,6 +133,21 @@ function horizontalRuleRule() {
 		if (!canReplaceTextblock($start)) return null
 		return replaceWithRule(state, $start)
 	}, skipCode)
+}
+
+export const codeBlockOnEnter: Command = (state, dispatch) => {
+	const { $from, empty } = state.selection
+	if (!empty || $from.parent.type !== paragraph || $from.parentOffset !== $from.parent.content.size) return false
+	const match = fence.exec($from.parent.textContent)
+	if (!match) return false
+	const depth = $from.depth - 1
+	if (depth < 0 || !$from.node(depth).canReplaceWith($from.index(depth), $from.index(depth) + 1, code_block)) return false
+	if (!dispatch) return true
+	const block = code_block.create({ language: normalizeCodeLanguage(match[1]) })
+	const from = $from.before()
+	const tr = state.tr.replaceWith(from, $from.after(), block)
+	dispatch(tr.setSelection(TextSelection.create(tr.doc, from + 1)))
+	return true
 }
 
 export const horizontalRuleOnEnter: Command = (state, dispatch) => {

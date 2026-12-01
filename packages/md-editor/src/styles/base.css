@@ -137,7 +137,21 @@
 }
 
 .mded pre {
+	margin: 0 0 var(--md-editor-paragraph-gap);
+	padding: var(--md-editor-space-12) var(--md-editor-space-16);
+	border-radius: var(--md-editor-radius-md);
+	background: var(--md-editor-neutral-200);
 	white-space: pre-wrap;
+}
+
+[data-theme='dark'] .mded pre {
+	background: var(--md-editor-neutral-700);
+}
+
+.mded pre code {
+	padding: 0;
+	border-radius: 0;
+	background: transparent;
 }
 
 .mded ul,

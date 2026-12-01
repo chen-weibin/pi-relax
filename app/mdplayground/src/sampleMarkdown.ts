@@ -1,5 +1,5 @@
 // 还没做的语法先不放进这篇。做完后再补进 sampleMarkdown，仍由侧栏「示例」覆盖载入：
-// 代码块 6.1、表格 6.4、Mermaid 6.8、图片 6.10、硬换行 6.11。
+// 表格 6.4、Mermaid 6.8、图片 6.10、硬换行 6.11。
 export const sampleMarkdown = `# 编辑器示例
 
 这篇覆盖当前已经能编辑的语法。侧栏「示例」会用它覆盖当前文档。
@@ -65,6 +65,14 @@ export const sampleMarkdown = `# 编辑器示例
 - [x] 已完成
 
 行首 \`[ ] \` 或 \`[x] \` 收成任务。编辑态点击方框切换。
+
+## 代码块
+
+\`\`\`typescript
+const value = 1
+\`\`\`
+
+行首写三个反引号，后面接 typescript，段尾按 Enter 变成代码块。\`js\` 收成 javascript，不认识的语言落到 plaintext。
 
 ## 分隔线
 

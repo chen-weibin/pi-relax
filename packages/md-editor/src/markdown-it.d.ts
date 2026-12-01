@@ -3,6 +3,7 @@ declare module 'markdown-it' {
 		type: string
 		tag: string
 		content: string
+		info?: string
 		nesting: number
 		children: Token[] | null
 		attrGet(name: string): string | null

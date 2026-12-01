@@ -1,5 +1,6 @@
 import { blockquote } from './blockquote.ts'
 import { bulletList } from './bulletList.ts'
+import { codeBlock } from './codeBlock.ts'
 import { doc } from './doc.ts'
 import { heading } from './heading.ts'
 import { horizontalRule } from './horizontalRule.ts'
@@ -16,6 +17,7 @@ export const nodes = {
 	heading,
 	blockquote,
 	horizontal_rule: horizontalRule,
+	code_block: codeBlock,
 	bullet_list: bulletList,
 	ordered_list: orderedList,
 	list_item: listItem,

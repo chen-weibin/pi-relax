@@ -20,7 +20,12 @@ export function selectionAllowsColor(state: EditorState) {
 	let hasText = false
 	let allowed = true
 	state.doc.nodesBetween(selection.from, selection.to, (node) => {
-		if (!allowed || !node.isText) return
+		if (!allowed) return false
+		if (node.type.spec.code) {
+			allowed = false
+			return false
+		}
+		if (!node.isText) return
 		hasText = true
 		if (state.schema.marks.code?.isInSet(node.marks)) allowed = false
 	})

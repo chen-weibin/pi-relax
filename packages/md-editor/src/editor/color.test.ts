@@ -54,5 +54,18 @@ describe('color marks', () => {
 		})
 		assert.equal(selectionAllowsColor(coded), false)
 		assert.equal(colorTransaction(coded, editorSchema.marks.background_color, '#fff3bf'), null)
+
+		const fenced = createEditorState(markdownToDocJson('```\nconst a = 1\n```'), [])
+		let from = 1
+		let to = 1
+		fenced.doc.descendants((node, pos) => {
+			if (node.isText && node.text) {
+				from = pos
+				to = pos + node.text.length
+			}
+		})
+		const block = fenced.apply(fenced.tr.setSelection(TextSelection.create(fenced.doc, from, to)))
+		assert.equal(selectionAllowsColor(block), false)
+		assert.equal(colorTransaction(block, editorSchema.marks.text_color, '#e03131'), null)
 	})
 })

@@ -1,4 +1,5 @@
 import MarkdownIt, { type Token } from 'markdown-it'
+import { normalizeCodeLanguage } from './codeLanguages.ts'
 import { normalizeHexColor } from './marks/color.ts'
 import type { MarkJson } from './marks/index.ts'
 import { editorSchema } from './schema.ts'
@@ -52,6 +53,11 @@ function parseBlocks(tokens: Token[]): BlockJson[] {
 			index += 1
 			continue
 		}
+		if (depth === 0 && token.type === 'fence') {
+			blocks.push(codeBlockFromFence(token))
+			index += 1
+			continue
+		}
 		if (depth === 0 && (token.type === 'heading_open' || token.type === 'paragraph_open')) {
 			const close = token.type === 'heading_open' ? 'heading_close' : 'paragraph_close'
 			const inline = tokens[index + 1]
@@ -83,6 +89,13 @@ function parseListItems(tokens: Token[]) {
 		index = close + 1
 	}
 	return items
+}
+
+function codeBlockFromFence(token: Token): BlockJson {
+	const text = token.content.replace(/\n$/, '')
+	const block: BlockJson = { type: 'code_block', attrs: { language: normalizeCodeLanguage(token.info) } }
+	if (text) block.content = [{ type: 'text', text }]
+	return block
 }
 
 function listItemBlock(inner: BlockJson[]): ListItemJson {
@@ -334,6 +347,10 @@ function serializeBlock(block: BlockJson): string {
 			.join('\n')
 	}
 	if (block.type === 'horizontal_rule') return '---'
+	if (block.type === 'code_block') {
+		const text = block.content?.map((node) => node.text).join('') ?? ''
+		return `\`\`\`${normalizeCodeLanguage(block.attrs.language)}\n${text}\n\`\`\``
+	}
 	if (block.type === 'bullet_list') return serializeList(block.content, null)
 	if (block.type === 'ordered_list') return serializeList(block.content, block.attrs.order)
 	if (block.type === 'task_list') return serializeTaskList(block)
