@@ -586,8 +586,8 @@
 		visibility var(--md-editor-duration-fast) ease;
 }
 
-.mded-image:hover .mded-image-tools,
-.mded-image:focus-within .mded-image-tools {
+.mded-image-frame:hover .mded-image-tools,
+.mded-image-frame:focus-within .mded-image-tools {
 	opacity: 1;
 	visibility: visible;
 	pointer-events: auto;
