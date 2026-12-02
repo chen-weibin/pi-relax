@@ -2,10 +2,12 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { history } from 'prosemirror-history'
 import { TextSelection, type EditorState, type Transaction } from 'prosemirror-state'
+import { selectedRect } from 'prosemirror-tables'
 import type { EditorView } from 'prosemirror-view'
 import { createEditorState } from './EditorCore.ts'
 import { createEmptyDocJson, docJsonToMarkdown, markdownToDocJson } from './json.ts'
 import { createEditorPlugins } from './plugins/keymap.ts'
+import { deleteTableColumn, deleteTableRow, insertTableColumn, insertTableRow, setTableAlign } from './plugins/tableControls.ts'
 import type { DocJson } from './types.ts'
 
 function textEnd(value: DocJson, text: string) {
@@ -71,8 +73,10 @@ describe('tables', () => {
 		assert.equal(docJsonToMarkdown(doc), source)
 	})
 
-	it('drops alignment marks, pads short rows, and flattens extra blocks', () => {
+	it('keeps left alignment as the default, pads short rows, and flattens extra blocks', () => {
 		const aligned = markdownToDocJson('| a | b |\n| :--- | ---: |\n| 1 | 2 |')
+		assert.equal(cell(aligned, 0, 0)?.attrs?.align, 'left')
+		assert.equal(cell(aligned, 0, 1)?.attrs?.align, 'left')
 		assert.equal(docJsonToMarkdown(aligned), '| a | b |\n| --- | --- |\n| 1 | 2 |')
 
 		const short = markdownToDocJson('| a | b |\n| --- | --- |\n| 1 |')
@@ -149,4 +153,88 @@ describe('tables', () => {
 		const reading = pressKey(createEditorState(doc, createEditorPlugins(history(), undefined, 'read')), 'Tab')
 		assert.equal(reading.handled, false)
 	})
+
+	it('round-trips one alignment for the whole table', () => {
+		const source = '| 左 | 中 | 右 |\n| :---: | :---: | :---: |\n| a | b | c |'
+		const doc = markdownToDocJson(source)
+		assert.equal(cell(doc, 0, 0)?.attrs?.align, 'center')
+		assert.equal(cell(doc, 0, 2)?.attrs?.align, 'center')
+		assert.equal(cell(doc, 1, 1)?.attrs?.align, 'center')
+		assert.equal(docJsonToMarkdown(doc), source)
+
+		const mixed = markdownToDocJson('| 左 | 中 |\n| :--- | ---: |\n| a | b |')
+		assert.equal(cell(mixed, 0, 1)?.attrs?.align, 'left')
+		assert.equal(docJsonToMarkdown(mixed), '| 左 | 中 |\n| --- | --- |\n| a | b |')
+	})
+
+	it('appends a column and a row', () => {
+		const doc = markdownToDocJson('| 甲 | 乙 |\n| --- | --- |\n| 丙 | 丁 |')
+		const withColumn = editTable(doc, '甲', (tr, rect) => insertTableColumn(tr, rect, rect.map.width))
+		const table = withColumn.doc.firstChild
+		assert.equal(table?.child(0).childCount, 3)
+		assert.equal(table?.child(0).child(2).type.name, 'table_header')
+		assert.equal(table?.child(0).child(2).textContent, '')
+		assert.equal(table?.child(1).child(2).type.name, 'table_cell')
+		assert.equal(table?.child(1).child(2).firstChild?.type.name, 'paragraph')
+		const withRow = editTable(withColumn.doc.toJSON() as DocJson, '甲', (tr, rect) => insertTableRow(tr, rect, rect.map.height))
+		assert.equal(withRow.doc.firstChild?.childCount, 3)
+		assert.equal(withRow.doc.firstChild?.child(2).firstChild?.type.name, 'table_cell')
+		assert.equal(docJsonToMarkdown(withRow.doc.toJSON() as DocJson).split('\n').length, 4)
+	})
+
+	it('deletes a row and replaces the last row or column with a paragraph', () => {
+		const doc = markdownToDocJson('| 甲 | 乙 |\n| --- | --- |\n| 丙 | 丁 |')
+		const deleted = editTable(doc, '甲', (tr, rect) => deleteTableRow(tr, rect, 1))
+		assert.equal(docJsonToMarkdown(deleted.doc.toJSON() as DocJson), '| 甲 | 乙 |\n| --- | --- |')
+		const cleared = editTable(deleted.doc.toJSON() as DocJson, '甲', (tr, rect) => deleteTableRow(tr, rect, 0))
+		assert.equal(cleared.doc.firstChild?.type.name, 'paragraph')
+		assert.equal(cleared.doc.textContent, '')
+
+		const oneColumn = markdownToDocJson('| 甲 |\n| --- |\n| 乙 |')
+		const removed = editTable(oneColumn, '甲', (tr, rect) => deleteTableColumn(tr, rect, 0))
+		assert.equal(removed.doc.firstChild?.type.name, 'paragraph')
+	})
+
+	it('sets alignment on the whole table', () => {
+		const doc = markdownToDocJson('| 甲 | 乙 |\n| --- | --- |\n| 丙 | 丁 |')
+		const next = editTable(doc, '甲', (tr, rect) => setTableAlign(tr, rect, 'right'))
+		const json = next.doc.toJSON() as DocJson
+		assert.equal(cell(json, 0, 0)?.attrs?.align, 'right')
+		assert.equal(cell(json, 0, 1)?.attrs?.align, 'right')
+		assert.equal(cell(json, 1, 0)?.attrs?.align, 'right')
+		assert.equal(cell(json, 1, 1)?.attrs?.align, 'right')
+		assert.equal(docJsonToMarkdown(json), '| 甲 | 乙 |\n| ---: | ---: |\n| 丙 | 丁 |')
+	})
+
+	it('wraps the table in a horizontal scroll container', async () => {
+		const { installTestDom } = await import('./testDom.ts')
+		installTestDom()
+		const { EditorState } = await import('prosemirror-state')
+		const { EditorView } = await import('prosemirror-view')
+		const { editorSchema } = await import('./schema.ts')
+		const { tableViewPlugin } = await import('./plugins/tableView.ts')
+		const mount = document.createElement('div')
+		const view = new EditorView(mount, {
+			state: EditorState.create({
+				schema: editorSchema,
+				doc: editorSchema.nodeFromJSON(markdownToDocJson('| 甲 | 乙 |\n| --- | --- |\n| 丙 | 丁 |')),
+				plugins: [tableViewPlugin],
+			}),
+		})
+		const scroll = view.dom.querySelector('.mded-table-scroll')
+		assert.equal(scroll?.nodeName, 'DIV')
+		assert.equal(scroll?.querySelector('tbody')?.textContent, '甲乙丙丁')
+		view.destroy()
+	})
 })
+
+function editTable(
+	doc: DocJson,
+	text: string,
+	run: (tr: Transaction, rect: ReturnType<typeof selectedRect>) => Transaction | null,
+) {
+	const state = selectText(doc, text)
+	const tr = run(state.tr, selectedRect(state))
+	assert.ok(tr)
+	return state.apply(tr)
+}

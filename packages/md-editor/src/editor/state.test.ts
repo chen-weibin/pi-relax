@@ -9,6 +9,8 @@ import { codeHighlightPlugin } from './plugins/codeHighlight.ts'
 import { commandBindings, createEditorPlugins } from './plugins/keymap.ts'
 import { markMarkersPlugin } from './plugins/markMarkers.ts'
 import { placeholderPlugin } from './plugins/placeholder.ts'
+import { tableControlsPlugin } from './plugins/tableControls.ts'
+import { tableViewPlugin } from './plugins/tableView.ts'
 import type { DocJson } from './types.ts'
 
 function stateFrom(value?: DocJson, keybindings?: Parameters<typeof createEditorPlugins>[1]) {
@@ -58,20 +60,23 @@ describe('editor state', () => {
 	it('keeps editing plugins in edit mode and the code block view in both modes', () => {
 		const historyPlugin = history()
 		const edit = createEditorPlugins(historyPlugin)
-		assert.equal(edit.length, 15)
+		assert.equal(edit.length, 17)
 		assert.equal(edit[0], historyPlugin)
-		assert.equal(edit[8], placeholderPlugin)
-		assert.equal(typeof edit[10]?.props.handleDOMEvents?.click, 'function')
-		assert.equal(typeof edit[11]?.spec.view, 'function')
-		assert.equal(edit[12], markMarkersPlugin)
-		assert.equal(edit[13], codeBlockViewPlugin)
-		assert.equal(edit[14], codeHighlightPlugin)
+		assert.equal(edit[5], tableControlsPlugin)
+		assert.equal(edit[9], placeholderPlugin)
+		assert.equal(typeof edit[11]?.props.handleDOMEvents?.click, 'function')
+		assert.equal(typeof edit[12]?.spec.view, 'function')
+		assert.equal(edit[13], markMarkersPlugin)
+		assert.equal(edit[14], tableViewPlugin)
+		assert.equal(edit[15], codeBlockViewPlugin)
+		assert.equal(edit[16], codeHighlightPlugin)
 
 		const read = createEditorPlugins(historyPlugin, undefined, 'read')
-		assert.equal(read.length, 4)
+		assert.equal(read.length, 5)
 		assert.equal(read[0], placeholderPlugin)
 		assert.equal(typeof read[1]?.props.handleDOMEvents?.click, 'function')
-		assert.equal(read[2], codeBlockViewPlugin)
-		assert.equal(read[3], codeHighlightPlugin)
+		assert.equal(read[2], tableViewPlugin)
+		assert.equal(read[3], codeBlockViewPlugin)
+		assert.equal(read[4], codeHighlightPlugin)
 	})
 })

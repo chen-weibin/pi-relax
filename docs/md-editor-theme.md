@@ -46,7 +46,9 @@
 
 分隔线 2px `--md-editor-rule`，上下边距 16px。
 
-表格 `width: 100%`，`border-collapse: collapse`，下边距是段距。`td` / `th` 边框 1px `--md-editor-border`，内边距上下 8px、左右 12px，顶对齐，左对齐。表头字重 600。格子里最后一块的下边距去掉。`.selectedCell` 用选区色。不新加 token。
+表格滚动容器 `.mded-table-scroll` 宽 100%，横向滚动，纵向不滚，上下边距 24px。细滚动条高 6px，颜色用三级文字 80% 混透明。里面的 `table` 是 `width: max-content`、`min-width: 100%`、`table-layout: fixed`、`border-collapse: collapse`，自身没有外边距。`td` / `th` 最小宽 72px，边框 1px `--md-editor-border`，内边距上下 8px、左右 12px，顶对齐，左对齐。`style` 里的 `text-align:center` 或 `right` 盖过这层左对齐。表头底色亮色是 neutral-100、暗色是 neutral-800，字重 600。格子里最后一块的下边距去掉。`.selectedCell` 用选区色，盖过表头底色。不新加 token。列少时表仍铺满容器；列的最小宽度加起来超过容器时，容器横向滚动。
+
+悬停控件 `.mded-table-controls` 固定铺满视口，自己不接指针。沟槽按滚动容器的可见范围裁剪，滚出视野的列不画删除条和加号。沟槽平时是 8px 的胶囊细条和圆点，圆角 999px，颜色用 neutral-300，悬停略深。列细条两端各让出 12px。行细条在行内上下也各留 12px，再把剩下的高度居中；行高不够 48px 时不再把细条撑到 24px，否则多出来的高度会全部堆到下沿，离下面的插入圆点更近。删除圆钮 20px、错误色，里面是一道 10×2 的减号，线端圆角 999px。加号圆钮 22px、品牌色，横竖都是 10×2。插入位置另画一条 2px 品牌色线，圆角 999px，外面再晕 1px 品牌色 18%。线在边线上，按钮仍留在沟槽里。表头行的左侧沟槽不放删除条，那里放整表对齐。参考项目全局是 `border-box`，所以收起外框就是 8×28，圆角 999px，底色是文字色 44% 混表面色，比沟槽细条深，边框 1px 算在这 8×28 里面。悬停或聚焦外框就是 88×32，圆角 8px，内边距 4px，阴影 `0 10px 28px`、文字色 14%。三个按钮各 24px，长短两道线高 2px、圆角 999px：上道 12px，下道 8px，左对齐都靠左 6px，居中下道靠左 8px，右对齐两道都靠右 6px。当前项铺品牌色、图标白色。
 
 列表下边距用段距，左内边距 `1.5em`。Tailwind preflight 会清掉标记，这里把 `ol` 设回 `decimal`。`ul` 的标记按 `disc`、`circle`、`square` 循环，选择器写到 12 层，再深仍是第 12 层的 `square`。圆点和序号用 `li::marker` 取品牌色，字重 600。`li > p`、`li > ul`、`li > ol` 的下边距是 0。
 

@@ -11,6 +11,8 @@ import { linkClickPlugin } from './linkClick.ts'
 import { markMarkersPlugin } from './markMarkers.ts'
 import { codeBlockViewPlugin } from './codeBlockView.ts'
 import { codeHighlightPlugin } from './codeHighlight.ts'
+import { tableControlsPlugin } from './tableControls.ts'
+import { tableViewPlugin } from './tableView.ts'
 import { placeholderPlugin } from './placeholder.ts'
 import { taskListPlugin } from './taskList.ts'
 
@@ -105,13 +107,14 @@ export function createEditorPlugins(
 	keybindings?: Keybindings,
 	mode: MdEditorMode = 'edit',
 ): Plugin[] {
-	if (mode === 'read') return [placeholderPlugin, linkClickPlugin('read'), codeBlockViewPlugin, codeHighlightPlugin]
+	if (mode === 'read') return [placeholderPlugin, linkClickPlugin('read'), tableViewPlugin, codeBlockViewPlugin, codeHighlightPlugin]
 	return [
 		historyPlugin,
 		blockInputRules,
 		linkSyntaxPlugin,
 		keymap({ Tab: goToNextCell(1), 'Shift-Tab': goToNextCell(-1) }),
 		tableEditing(),
+		tableControlsPlugin,
 		keymap(commandBindings(keybindings)),
 		keymap({ Enter: enterCommand }),
 		keymap(baseKeymap),
@@ -120,6 +123,7 @@ export function createEditorPlugins(
 		linkClickPlugin('edit'),
 		colorMenuPlugin,
 		markMarkersPlugin,
+		tableViewPlugin,
 		codeBlockViewPlugin,
 		codeHighlightPlugin,
 	]

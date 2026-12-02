@@ -25,7 +25,7 @@
 | `task_item` | `paragraph block*` | 无 | `defining`。`attrs.checked` 默认 `false`。DOM 是 `li.mded-task`，`data-checked` 为 `true` 或 `false` |
 | `table` | `table_row+` | `block` | 规格来自 `prosemirror-tables` 的 `tableNodes`，`cellContent` 是 `block+`。DOM 是 `table > tbody` |
 | `table_row` | `(table_cell \| table_header)*` | 无 | DOM 是 `tr` |
-| `table_cell` | `block+` | 无 | DOM 是 `td`。`attrs` 是库自带的 `colspan`（默认 1）、`rowspan`（默认 1）、`colwidth`（默认 `null`）。没有对齐属性 |
+| `table_cell` | `block+` | 无 | DOM 是 `td`。`attrs` 是库自带的 `colspan`（默认 1）、`rowspan`（默认 1）、`colwidth`（默认 `null`），再加上 `align`（`left` / `center` / `right`，默认 `left`）。编辑器把同一张表的每个格子写成同一个 `align`。`center` 和 `right` 写成 `style="text-align:…"`。左对齐不写 style |
 | `table_header` | `block+` | 无 | DOM 是 `th`。attrs 与 `table_cell` 相同 |
 | `text` | | `inline` | |
 
@@ -55,7 +55,7 @@
 - `BlockJson` 是 `ParagraphJson | HeadingJson | BlockquoteJson | HorizontalRuleJson | CodeBlockJson | BulletListJson | OrderedListJson | TaskListJson | TableJson`。
 - `DocJson` 是 `type: 'doc'`，`content` 是一块或多块 `BlockJson`（`[BlockJson, ...BlockJson[]]`）。空数组过不了类型检查。`DocJson` 放在 `types.ts`，`doc.ts` 不再写一份。
 
-没有 attrs 的节点不写 `attrs`。`paragraph` 和 `heading` 没有子节点时不写 `content`。`blockquote`、两种列表、`task_list`、`list_item`、`task_item`、`table`、`table_row`、`table_cell`、`table_header` 的 `content` 必有，至少一块（或一行、一格）。格子里至少一块，空格子是一个空段落。`colspan`、`rowspan`、`colwidth` 等于默认时不写 `attrs`。`horizontal_rule` 没有 content。`code_block` 的 `attrs.language` 必有；没有正文时不写 `content`，有正文时只有不带 mark 的文本。`heading` 的 `attrs.level` 必有。`ordered_list` 的 `attrs.order` 必有。`task_item` 的 `attrs.checked` 必有。
+没有 attrs 的节点不写 `attrs`。`paragraph` 和 `heading` 没有子节点时不写 `content`。`blockquote`、两种列表、`task_list`、`list_item`、`task_item`、`table`、`table_row`、`table_cell`、`table_header` 的 `content` 必有，至少一块（或一行、一格）。格子里至少一块，空格子是一个空段落。自己组 JSON 时，`colspan`、`rowspan`、`colwidth` 等于默认、`align` 为 `left` 可以不写。`toJSON()` 会把这些默认值写出来。`horizontal_rule` 没有 content。`code_block` 的 `attrs.language` 必有；没有正文时不写 `content`，有正文时只有不带 mark 的文本。`heading` 的 `attrs.level` 必有。`ordered_list` 的 `attrs.order` 必有。`task_item` 的 `attrs.checked` 必有。
 
 `marks` 的联合是 `MarkJson`：`link`（`attrs.href`）、`em`、`strong`、`strike`、`text_color`（`attrs.color`）、`background_color`（`attrs.color`）、`code`。
 

@@ -59,6 +59,7 @@
 src/MdEditor.tsx          外壳
 src/theme.ts              token 名到 CSS 变量
 src/styles/               base.css、light.css、dark.css
+src/icons/                表格减号、加号、对齐。笔画 2px，端点圆角铺满
 src/ui/Select.ts          下拉，不从包入口导出
 src/editor/EditorCore.ts  挂载、取值、换文档、换键、换模式
 src/editor/schema.ts      Schema
@@ -66,7 +67,7 @@ src/editor/types.ts       DocJson / BlockJson
 src/editor/json.ts        Markdown 进出
 src/editor/nodes/         一种节点一个文件
 src/editor/marks/         一种 mark 一个文件；color.ts 只做十六进制归一
-src/editor/plugins/       输入、键、占位、任务、链接、颜色、定界符、代码块视图、代码高亮
+src/editor/plugins/       输入、键、占位、任务、链接、颜色、定界符、表格视图、代码块视图、代码高亮
 src/editor/codeLanguages.ts
 src/editor/reactNodeView.ts
 ```

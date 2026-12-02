@@ -119,6 +119,20 @@ function tableBlock(tokens: Token[]): TableJson | null {
 	}
 	const first = rows[0]
 	if (!first) return null
+	const align = first.content[0]?.attrs?.align
+	if (align === 'center' || align === 'right') {
+		for (const row of rows) {
+			for (const cell of row.content) cell.attrs = { ...cell.attrs, align }
+		}
+	} else {
+		for (const row of rows) {
+			for (const cell of row.content) {
+				if (!cell.attrs?.align) continue
+				const { align: _align, ...rest } = cell.attrs
+				cell.attrs = Object.keys(rest).length > 0 ? rest : undefined
+			}
+		}
+	}
 	return { type: 'table', content: [first, ...rows.slice(1)] }
 }
 
@@ -135,10 +149,13 @@ function tableRow(tokens: Token[]): TableRowJson | null {
 		const closeName = token.type === 'th_open' ? 'th_close' : 'td_close'
 		const close = closeAt(tokens, index, token.type, closeName)
 		const inline = tokens.slice(index + 1, close).find((child) => child.type === 'inline')
-		cells.push({
+		const align = cellAlign(token)
+		const cell: TableCellJson = {
 			type: token.type === 'th_open' ? 'table_header' : 'table_cell',
 			content: [paragraphFromInline(inline)],
-		})
+		}
+		if (align) cell.attrs = { align }
+		cells.push(cell)
 		index = close + 1
 	}
 	const first = cells[0]
@@ -523,10 +540,25 @@ function wrapMarks(text: string, marks: readonly MarkJson[]) {
 
 function serializeTable(table: TableJson) {
 	const width = table.content.reduce((max, row) => Math.max(max, row.content.length), 1)
+	const headerRow = table.content[0]
 	const lines = table.content.map((row) => serializeTableRow(row, width))
-	const separator = `| ${Array.from({ length: width }, () => '---').join(' | ')} |`
+	const separator = `| ${Array.from({ length: width }, () => alignmentRule(headerRow?.content[0])).join(' | ')} |`
 	const [header, ...body] = lines
 	return [header, separator, ...body].join('\n')
+}
+
+function alignmentRule(cell: TableCellJson | undefined) {
+	const align = cell?.attrs?.align
+	if (align === 'center') return ':---:'
+	if (align === 'right') return '---:'
+	return '---'
+}
+
+function cellAlign(token: Token): 'center' | 'right' | null {
+	const match = /text-align\s*:\s*(center|right)/i.exec(token.attrGet('style') ?? '')
+	const value = match?.[1]?.toLowerCase()
+	if (value === 'center' || value === 'right') return value
+	return null
 }
 
 function serializeTableRow(row: TableRowJson, width: number) {

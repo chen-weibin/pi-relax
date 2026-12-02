@@ -91,7 +91,7 @@ export function MdEditor({
 			data-theme={theme}
 			style={shellStyle}
 		>
-			<div ref={mountRef} className="flex min-h-full flex-1 flex-col [&_.mded]:flex-1" />
+			<div ref={mountRef} className="relative flex min-h-full flex-1 flex-col [&_.mded]:flex-1" />
 		</div>
 	)
 }
