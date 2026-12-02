@@ -52,7 +52,7 @@
 
 列表下边距用段距，左内边距 `1.5em`。Tailwind preflight 会清掉标记，这里把 `ol` 设回 `decimal`。`ul` 的标记按 `disc`、`circle`、`square` 循环，选择器写到 12 层，再深仍是第 12 层的 `square`。圆点和序号用 `li::marker` 取品牌色，字重 600。`li > p`、`li > ul`、`li > ol` 的下边距是 0。
 
-任务列表去掉标记，左内边距 `1.7em`。方框是 `li.mded-task::before`：左边 `-1.45em`，边长 `1em`，顶边按行高放在首行正中，圆角 14.3%，边框 1.5px。亮色边框用 `--md-editor-border`，暗色用 `--md-editor-neutral-400`。已勾选是 `--md-editor-success` 实心，勾是白色。任务列表自己没有圆点；包在普通列表里时，外层的圆点或序号还在。点击命中和这个矩形对齐，见输入分文。
+任务列表去掉标记，左内边距 `1.7em`。方框是 `li.mded-task::before`：左边 `-1.45em`，边长 `1em`，顶边按行高放在首行正中，圆角 14.3%，边框 1.5px。亮色边框用 `--md-editor-border`，暗色用 `--md-editor-neutral-400`。已勾选是 `--md-editor-success` 实心，勾是白色。已勾选时，该项直接段落用 `--md-editor-text-3` 并加删除线，行内子节点跟这段字色；嵌套的后续块不套。任务列表自己没有圆点；包在普通列表里时，外层的圆点或序号还在。点击命中和这个矩形对齐，见输入分文。
 
 行内 `code` 等宽，`0.88em`，上下 2px、左右 4px，圆角 sm。底色亮色 neutral-200、暗色 neutral-700。`.mded pre` 用同一档底色，`pre-wrap`。代码块里的 `code` 是块级，内边距和底色清掉；暗色行内 `code` 的选择器更具体，清不掉的话每一行会画出一条灰底。代码块外壳 `.mded-code-block` 承接底色、圆角和内边距，下边距写死 20px。暗色这块和单独的 `.mded pre` 用 `--md-editor-surface-2`，再加 1px `--md-editor-border`，不用 neutral-700。里面的 `pre` 去掉自己的底色、内边距和外边距。没有节点视图时，单独的 `.mded pre` 仍是一块代码底。代码 token 的字色不在 token 表里：`.mded-token` 亮色用 `--shiki-light`，暗色用 `--shiki-dark`。
 

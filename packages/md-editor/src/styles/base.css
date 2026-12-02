@@ -760,6 +760,15 @@
 	mask: center / 100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cpath fill='%23000' d='M182.857143 438.857143c-21.942857 29.257143-21.942857 73.142857 0 109.714286l197.485714 285.257142c7.314286 14.628571 21.942857 21.942857 36.571429 21.942858h14.628571c14.628571 0 21.942857-7.314286 36.571429-21.942858L841.142857 292.571429c21.942857-29.257143 21.942857-73.142857 0-102.4-21.942857-29.257143-51.2-29.257143-73.142857 0l-336.457143 497.371428L256 438.857143c-14.628571-29.257143-51.2-29.257143-73.142857 0z'/%3E%3C/svg%3E");
 }
 
+.mded li.mded-task[data-checked='true'] > p {
+	color: var(--md-editor-text-3);
+	text-decoration: line-through;
+}
+
+.mded li.mded-task[data-checked='true'] > p * {
+	color: inherit;
+}
+
 .mded.ProseMirror-hideselection *::selection {
 	background: transparent;
 }
