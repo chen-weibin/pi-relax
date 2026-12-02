@@ -194,6 +194,11 @@ class HTMLElementBase extends ElementBase {
 		return true
 	}
 
+	append(...nodes: DomNode[]) {
+		for (const node of nodes) this.appendChild(node)
+		return this
+	}
+
 	appendChild<T extends DomNode>(node: T) {
 		node.parentNode?.removeChild?.(node)
 		node.parentNode = this

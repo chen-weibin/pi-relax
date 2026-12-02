@@ -2,6 +2,7 @@ import type { MarkType } from 'prosemirror-model'
 import { Plugin, TextSelection, type EditorState, type Transaction } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { normalizeHexColor } from '../marks/color.ts'
+import { commitMarkSource } from './markMarkers.ts'
 import { editorSchema } from '../schema.ts'
 
 const palette = [
@@ -112,6 +113,8 @@ class ColorMenu {
 	}
 
 	private apply(markType: MarkType, color: string | null) {
+		const commit = commitMarkSource(this.view.state)
+		if (commit) this.view.dispatch(commit)
 		const transaction = colorTransaction(this.view.state, markType, color)
 		if (!transaction) return
 		this.view.dispatch(transaction.scrollIntoView())

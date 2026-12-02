@@ -35,7 +35,7 @@
 
 ## Mark
 
-`marks/index.ts` 的顺序：`link`、`em`、`strong`、`strike`、`text_color`、`background_color`、`code`。
+`marks/index.ts` 的顺序：`link`、`em`、`strong`、`strike`、`text_color`、`background_color`、`code`、`source_marker`。`source_marker` 不进 `MarkJson`。
 
 | mark | attrs | DOM |
 | --- | --- | --- |
@@ -46,6 +46,7 @@
 | `text_color` | `color`，必有，没有默认值 | `span`，`style` 的 `color`；也认 `font[color]`。只留 `#rgb` / `#rrggbb`，`#rgb` 展成 `#rrggbb` |
 | `background_color` | 同上 | `span`，`style` 的 `background-color` |
 | `code` | 无 | `code`。`code: true`，`excludes: '_'`，不能和别的 mark 叠在同一段文字上 |
+| `source_marker` | 无 | `span.mded-source`，`inclusive: false`。只在编辑态光标进入 mark 时插进正文，标记定界符。`getValue` 和 `onChange` 先把它解析掉，包外的 `DocJson` 里没有它。行为见 [md-editor-input.md](md-editor-input.md)（查阅时机：改定界符进入、离开或存储时） |
 
 颜色归一在 `marks/color.ts` 的 `normalizeHexColor`。颜色名和 `rgb()` 得到空串，规格的 `getAttrs` 返回 `false`，不收成 mark。
 
@@ -63,4 +64,4 @@
 
 空文档是 `{ type: 'doc', content: [{ type: 'paragraph' }] }`，由 `createEmptyDocJson()` 用 schema 生成。这个函数不从包入口导出。
 
-加一种块或行内节点时，在节点文件里写规格和 JSON 类型，收进 `nodes/index.ts`，再放进 `BlockJson` 或 `InlineJson`。加 mark 时同样收进 `marks/index.ts` 和 `MarkJson`。
+加一种块或行内节点时，在节点文件里写规格和 JSON 类型，收进 `nodes/index.ts`，再放进 `BlockJson` 或 `InlineJson`。加对外 mark 时同样收进 `marks/index.ts` 和 `MarkJson`。`source_marker` 只收进 schema，不进 `MarkJson`。

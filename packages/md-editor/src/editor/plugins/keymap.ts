@@ -8,7 +8,7 @@ import { editorSchema } from '../schema.ts'
 import { blockInputRules, codeBlockOnEnter, horizontalRuleOnEnter, linkSyntaxPlugin, tableOnEnter } from './inputRules.ts'
 import { colorMenuPlugin } from './colorMenu.ts'
 import { linkClickPlugin } from './linkClick.ts'
-import { markMarkersPlugin } from './markMarkers.ts'
+import { commitFirst, markMarkersPlugin } from './markMarkers.ts'
 import { codeBlockViewPlugin } from './codeBlockView.ts'
 import { mermaidViewPlugin } from './mermaidView.ts'
 import { codeHighlightPlugin } from './codeHighlight.ts'
@@ -97,10 +97,21 @@ const commands: Record<EditorCommand, Command> = {
 
 const commandIds = Object.keys(defaultKeys) as EditorCommand[]
 
+const wrappedCommands = new Map<EditorCommand, Command>()
+
+function boundCommand(id: EditorCommand) {
+	if (id === 'undo' || id === 'redo') return commands[id]
+	const cached = wrappedCommands.get(id)
+	if (cached) return cached
+	const wrapped = commitFirst(commands[id])
+	wrappedCommands.set(id, wrapped)
+	return wrapped
+}
+
 export function commandBindings(keybindings?: Keybindings): Record<string, Command> {
 	const bindings: Record<string, Command> = {}
 	for (const id of commandIds) {
-		for (const key of keybindings?.[id] ?? defaultKeys[id]) bindings[key] = commands[id]
+		for (const key of keybindings?.[id] ?? defaultKeys[id]) bindings[key] = boundCommand(id)
 	}
 	return bindings
 }
@@ -113,6 +124,7 @@ export function createEditorPlugins(
 	if (mode === 'read') return [placeholderPlugin, linkClickPlugin('read'), tableViewPlugin, codeBlockViewPlugin, mermaidViewPlugin, imageViewPlugin, codeHighlightPlugin]
 	return [
 		historyPlugin,
+		markMarkersPlugin,
 		blockInputRules,
 		linkSyntaxPlugin,
 		keymap({ Tab: goToNextCell(1), 'Shift-Tab': goToNextCell(-1) }),
@@ -125,7 +137,6 @@ export function createEditorPlugins(
 		taskListPlugin,
 		linkClickPlugin('edit'),
 		colorMenuPlugin,
-		markMarkersPlugin,
 		tableViewPlugin,
 		codeBlockViewPlugin,
 		mermaidViewPlugin,

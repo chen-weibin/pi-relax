@@ -60,4 +60,4 @@ Mermaid 外壳 `.mded-mermaid` 是 1px `--md-editor-border`、圆角 md，下边
 
 通用触发器 `.mded-select` 高 24px，字号 sm。代码块上的 `.mded-code-lang` 高 28px，字号 base，用左内边距加 1px 边框做负外边距，语言文字和下面代码的左边对齐。默认没有底，也没有箭头。悬停、键盘聚焦或展开时才铺底并露出箭头；展开时箭头转到 90°。列表最高 240px，项高 30px，滚动条宽 6px。选中行用品牌色 16% 混色并画勾。面板用表面色、边框、圆角 md、阴影 lg 和 `--md-editor-z-popover`。
 
-定界符 `.mded-marker` 用三级文字色，等宽，`0.92em`，字重 500，`user-select: none`。颜色浮层用表面、边框、文字、阴影 lg 和同一档 popover 层级，没有过渡。
+源码定界符和标题前缀 `.mded-source` 用三级文字色、等宽、`0.92em`、字重 500，是正文里的字，可以改。`.mded-marker` 仍是不可选的等宽装饰。颜色浮层用表面、边框、文字、阴影 lg 和同一档 popover 层级，没有过渡。

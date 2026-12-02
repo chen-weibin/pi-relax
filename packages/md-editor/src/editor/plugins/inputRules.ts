@@ -3,6 +3,7 @@ import type { MarkType, NodeType, ResolvedPos } from 'prosemirror-model'
 import { Plugin, TextSelection, type Command, type EditorState, type Transaction } from 'prosemirror-state'
 import { normalizeCodeLanguage } from '../codeLanguages.ts'
 import { isMermaidInfo } from '../nodes/mermaid.ts'
+import { textblockHasSource } from './markMarkers.ts'
 import { editorSchema } from '../schema.ts'
 
 const hashes = /^(#{1,6})\s$/
@@ -81,7 +82,7 @@ export const linkSyntaxPlugin = new Plugin({
 		if (!transactions.some((tr) => tr.docChanged)) return null
 		const ranges: { from: number; to: number; text: string; href: string }[] = []
 		state.doc.descendants((node, pos) => {
-			if (!node.isText || !node.text || code.isInSet(node.marks)) return
+			if (!node.isText || !node.text || code.isInSet(node.marks) || textblockHasSource(state, pos)) return
 			for (const match of node.text.matchAll(new RegExp(linkSource))) {
 				const text = match[1]
 				const href = match[2]

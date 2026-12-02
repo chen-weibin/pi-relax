@@ -53,9 +53,20 @@ function markNames(state: EditorState) {
 	const names: string[] = []
 	state.doc.descendants((node) => {
 		if (!node.isText) return
-		for (const mark of node.marks) names.push(mark.type.name)
+		for (const mark of node.marks) {
+			if (mark.type.name !== 'source_marker') names.push(mark.type.name)
+		}
 	})
 	return names
+}
+
+function withoutSource(state: EditorState) {
+	let text = ''
+	state.doc.descendants((node) => {
+		if (!node.isText || node.marks.some((mark) => mark.type.name === 'source_marker')) return
+		text += node.text ?? ''
+	})
+	return text
 }
 
 function linkedView(mode: MdEditorMode, href: string) {
@@ -116,12 +127,12 @@ describe('marks', () => {
 	it('closes bold before italic and keeps underscores normalized', () => {
 		const bold = typeChar(paragraph('**粗*'), '*')
 		assert.equal(bold.handled, true)
-		assert.equal(bold.state.doc.textContent, '粗')
+		assert.equal(withoutSource(bold.state), '粗')
 		assert.deepEqual(markNames(bold.state), ['strong'])
 
 		const italic = typeChar(paragraph('*斜'), '*')
 		assert.equal(italic.handled, true)
-		assert.equal(italic.state.doc.textContent, '斜')
+		assert.equal(withoutSource(italic.state), '斜')
 		assert.deepEqual(markNames(italic.state), ['em'])
 
 		const underscored = typeChar(paragraph('__粗_'), '_')
@@ -147,7 +158,7 @@ describe('marks', () => {
 		assert.equal(starred.state.doc.firstChild?.type.name, 'paragraph')
 
 		const coded = typeChar(paragraph('`码'), '`')
-		assert.equal(coded.state.doc.textContent, '码')
+		assert.equal(withoutSource(coded.state), '码')
 		assert.deepEqual(markNames(coded.state), ['code'])
 	})
 
@@ -173,8 +184,13 @@ describe('marks', () => {
 		assert.equal(mark?.attrs.href, '')
 
 		const typed = typeChar(paragraph('[文](https://a.com'), ')')
-		assert.equal(typed.state.doc.textContent, '文')
-		assert.equal(typed.state.doc.firstChild?.firstChild?.marks[0]?.attrs.href, 'https://a.com')
+		assert.equal(withoutSource(typed.state), '文')
+		let href = ''
+		typed.state.doc.descendants((node) => {
+			const link = node.marks.find((mark) => mark.type.name === 'link')
+			if (link) href = link.attrs.href as string
+		})
+		assert.equal(href, 'https://a.com')
 
 		const plugins = createEditorPlugins(history())
 		const empty = createEditorState({ type: 'doc', content: [{ type: 'paragraph' }] }, plugins)
@@ -189,9 +205,14 @@ describe('marks', () => {
 			editorSchema.node('paragraph', null, [editorSchema.text('[文](https://a.com)', [editorSchema.marks.code.create()])]),
 		])
 		const kept = createEditorState(coded.toJSON() as DocJson, plugins)
-		const stillCode = kept.apply(kept.tr.insertText('x', kept.doc.content.size - 1))
-		assert.equal(stillCode.doc.textContent, '[文](https://a.com)x')
-		assert.equal(stillCode.doc.firstChild?.firstChild?.marks[0]?.type.name, 'code')
+		const atEnd = kept.apply(kept.tr.setSelection(TextSelection.create(kept.doc, kept.doc.content.size - 1)))
+		const stillCode = atEnd.apply(atEnd.tr.insertText('x', atEnd.selection.from))
+		assert.equal(withoutSource(stillCode), '[文](https://a.com)x')
+		let codedText = ''
+		stillCode.doc.descendants((node) => {
+			if (node.isText && node.marks.some((mark) => mark.type.name === 'code')) codedText += node.text ?? ''
+		})
+		assert.equal(codedText, '[文](https://a.com)')
 	})
 
 	it('opens http links with a modifier in edit mode and directly in read mode', () => {

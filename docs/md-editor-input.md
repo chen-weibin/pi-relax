@@ -6,9 +6,9 @@
 
 ## 两套插件
 
-编辑态顺序：`history()`、块和 mark 的输入规则、粘贴链接、表内 `Tab` / `Shift-Tab`、`tableEditing()`、表格悬停、命令 keymap、Enter 链、`baseKeymap`、占位、任务勾选、链接点击、颜色浮层、定界符、代码块语言视图、Mermaid 视图、图片视图、代码高亮。
+编辑态顺序：`history()`、mark 源码、块输入规则、粘贴链接、表内 `Tab` / `Shift-Tab`、`tableEditing()`、表格悬停、命令 keymap、Enter 链、`baseKeymap`、占位、任务勾选、链接点击、颜色浮层、表格视图、代码块语言视图、Mermaid 视图、图片视图、代码高亮。mark 源码紧挨 history，这样它的按键和文字输入先于输入规则。
 
-阅读态只有占位、链接点击、表格视图、同一份代码块语言视图、Mermaid 视图、图片视图和代码高亮。不挂 history、输入规则、表内移动、`tableEditing()`、表格悬停、命令键、Enter 链、`baseKeymap`、任务勾选、颜色浮层、定界符。已经上过的颜色和对齐仍由 schema 画出来。阅读态卸下 history 后撤销栈丢掉。表仍由 schema 画出。Mermaid 视图重建后回到预览。图片视图在阅读态只显示图和对齐，没有手柄，也没有对齐按钮。
+阅读态只有占位、链接点击、表格视图、同一份代码块语言视图、Mermaid 视图、图片视图和代码高亮。不挂 history、mark 源码、输入规则、表内移动、`tableEditing()`、表格悬停、命令键、Enter 链、`baseKeymap`、任务勾选、颜色浮层。切到阅读态时先把打开的源码收掉，再换这组插件。已经上过的颜色和对齐仍由 schema 画出来。阅读态卸下 history 后撤销栈丢掉。表仍由 schema 画出。Mermaid 视图重建后回到预览。图片视图在阅读态只显示图和对齐，没有手柄，也没有对齐按钮。
 
 `baseKeymap` 负责普通 Enter、Backspace，不进命令表。
 
@@ -93,4 +93,12 @@ mark：`**` 和 `__` → strong，`*` 和 `_` → em，不把 `**` / `__` 收成
 
 ## 定界符
 
-`markMarkers.ts`，只挂编辑态。`TextSelection` 碰到 `strong`、`em`、`strike`、`code`、`link` 时，用 widget 在这段两端画出定界符：`**`、`*`、`~~`、反引号、`[` 和 `](href)`。`href` 用文档里的值，空串就是 `]()`。空选区含两端，非空选区有重叠就画整段，选区跨段时每段各自算。同一父节点里相邻且 `mark.eq` 的文本并成一段。一段上有几种 mark 就画几对。叠在同一位置时外层在外、内层贴正文，顺序是 link、em、strong、strike。`code` 不和别的 mark 叠。`text_color`、`background_color` 和标题的 `#` 不画。`NodeSelection` 不画。定界符不进文档，复制、撤销和 Markdown 都看不到。类名 `mded-marker`。
+`markMarkers.ts`，只挂编辑态。折叠的 `TextSelection` 落在一段 mark 里（`pos >= from && pos < to`，紧贴这段末尾不算）时，把定界符写进正文，标上运行时 mark `source_marker`（`span.mded-source`，`inclusive: false`）。这段是相邻、可编辑 mark 集合完全相同的文字：`link`、`em`、`strong`、`strike`、`code`、`text_color`、`background_color`。外到内是颜色 span、`[文字](href)`、`*`、`**`、`~~`、反引号。颜色串是 `<span style="color: #rrggbb; background-color: #rrggbb;">`，没有的声明不写，末尾保留分号。空 `href` 是 `]()`。更宽的颜色段不跟进来。`code` 独占文字，它的反引号是旁边的节点。
+
+光标仍在这段里（`from <= pos < to`）时保持源码。非空选区、`NodeSelection`、Enter、段首 Backspace、段尾 Delete，以及除撤销/重做以外的格式命令，先提交再做原来的事。颜色菜单上色前同样先提交。源码打开时，这段里的打字由插件自己插入，输入规则和链接粘贴不再吃定界符。
+
+提交用同一段源码走 Markdown 往返。往返结果必须仍是一段段落，且无 mark 的文字节点里不能再留下星号、波浪号、反引号、方括号或尖括号。半截源码（少一个星号、颜色 span 没闭合）不改语义，也不触发 `onChange`。光标离开时删掉定界符节点，并去掉这段上的可编辑 mark，正文留下来。解析成功则按新的 mark 写回。
+
+标题也用同一套 `source_marker`。选区移入标题时，段首写成 `#{level} `。不改选区的事务（例如代码高亮就绪）不算，刚打开页面时不会先写出 `#`。用 `## `、`**` 或对应快捷键刚生成的标题和 mark 先不显示定界符；光标离开这段再进来才显示。改成 1 到 6 个 `#` 再加空格，标题层级马上跟着变；哈希删掉后这段变成段落。半截前缀（没有空格、超过 6 个）不改已存的层级。非空选区和 `NodeSelection` 不插入。阅读态不挂这个插件。光标贴在 mark 末尾、闭合定界符之后时，源码保持打开，退格可以删掉后侧定界符。
+
+`getValue` 和 `onChange` 只出 `semanticDoc`：先按上面的规则提交，失败则剥掉定界符。注入本身不改语义，所以不发 `onChange`。不靠退出钩子清符号。撤销走正常历史；历史事务不再次注入或提交，事后按文档里还在的 `source_marker` 找回当前段。复制时去掉这些节点，纯行内不再用空行拼起来。
