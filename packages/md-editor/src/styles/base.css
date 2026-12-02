@@ -388,7 +388,8 @@
 }
 
 [data-theme] .mded pre code,
-[data-theme] .mded .mded-code-block code {
+[data-theme] .mded .mded-code-block code,
+[data-theme] .mded .mded-mermaid code {
 	display: block;
 	padding: 0;
 	border-radius: 0;
@@ -427,6 +428,107 @@
 	display: flex;
 	justify-content: flex-start;
 	margin: 0 0 var(--md-editor-space-8);
+}
+
+.mded-mermaid {
+	position: relative;
+	margin: 0 0 20px;
+	border: 1px solid var(--md-editor-border);
+	border-radius: var(--md-editor-radius-md);
+	background: var(--md-editor-surface-2);
+}
+
+[data-theme='dark'] .mded-mermaid {
+	background: var(--md-editor-neutral-950);
+}
+
+.mded-mermaid-tools {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	z-index: 1;
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	transition:
+		opacity var(--md-editor-duration-fast) ease,
+		visibility var(--md-editor-duration-fast) ease;
+}
+
+.mded-mermaid:hover .mded-mermaid-tools,
+.mded-mermaid:focus-within .mded-mermaid-tools {
+	opacity: 1;
+	visibility: visible;
+	pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mded-mermaid-tools {
+		transition: none;
+	}
+}
+
+.mded-mermaid-tools button {
+	height: 24px;
+	padding: 0 8px;
+	border: 1px solid var(--md-editor-border);
+	border-radius: var(--md-editor-radius-sm);
+	background: var(--md-editor-neutral-200);
+	color: var(--md-editor-text);
+	font-size: 12px;
+	line-height: 22px;
+	cursor: pointer;
+}
+
+[data-theme='dark'] .mded-mermaid-tools button {
+	background: var(--md-editor-neutral-800);
+}
+
+.mded .mded-mermaid > pre,
+[data-theme='dark'] .mded .mded-mermaid > pre {
+	margin: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+}
+
+.mded-mermaid[data-mode='preview'] > pre,
+.mded-mermaid[data-mode='code'] .mded-mermaid-preview {
+	display: none;
+}
+
+.mded-mermaid-preview {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 72px;
+	padding: 16px;
+	overflow: auto;
+}
+
+.mded-mermaid-svg {
+	max-width: 100%;
+}
+
+.mded-mermaid-svg svg {
+	max-width: 100%;
+	height: auto;
+	background: transparent;
+}
+
+.mded-mermaid-svg svg .background {
+	fill: transparent;
+}
+
+.mded-mermaid-note {
+	margin: 0;
+	color: var(--md-editor-text-3);
+	font-size: 13px;
+	line-height: 20px;
+}
+
+.mded-mermaid-note.is-error {
+	color: var(--md-editor-error);
 }
 
 .mded-select-root {

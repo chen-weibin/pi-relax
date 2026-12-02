@@ -1,5 +1,5 @@
 // 还没做的语法先不放进这篇。做完后再补进 sampleMarkdown，仍由侧栏「示例」覆盖载入：
-// Mermaid 6.8、图片 6.10、硬换行 6.11。
+// 图片 6.10、硬换行 6.11。
 export const sampleMarkdown = `# 编辑器示例
 
 这篇覆盖当前已经能编辑的语法。侧栏「示例」会用它覆盖当前文档。
@@ -94,6 +94,16 @@ printTable()
 \`\`\`
 
 行首写三个反引号，后面接 typescript，段尾按 Enter 变成代码块。\`js\` 收成 javascript，不认识的语言落到 plaintext。块上的语言控件会改围栏语言。
+
+## 图
+
+\`\`\`mermaid
+graph TD
+  A[GFM管道表] --> B[json.ts块规则]
+  B --> C[table到header和cell]
+\`\`\`
+
+默认是这圈边框里的图。悬停右上角是「编辑」，进去之后按钮变成「预览」。
 
 ## 表格
 

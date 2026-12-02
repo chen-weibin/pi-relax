@@ -40,10 +40,20 @@ props：`value` / `defaultValue` / `onChange` / `placeholder`（默认 `选择..
 
 语言按钮不传 `searchable`，也不传 `loadOptions`。触发器按文字收缩，列表宽 160，从左边展开。外观在 [md-editor-theme.md](md-editor-theme.md) 的 `.mded-select`（查阅时机：改下拉高度或代码块按钮对齐时）。
 
+## Mermaid
+
+`mermaid_block` 和代码块分开。围栏信息串的第一个词是 `mermaid` 时走这个节点，写出仍是 `` ```mermaid ``。源码不上色。
+
+编辑和阅读都挂 `mermaidViewPlugin`，外壳是 `.mded-mermaid`。已有正文时默认 `data-mode="preview"`，画出来的就是这圈边框里的图，左上角不写语言。编辑态里新建的空块默认源码，光标可以接着打。右上角只有一个按钮，平时不显示，块悬停或焦点在块内时淡入。预览时按钮是「编辑」，编辑时按钮是「预览」。没有放大。源码档是 `pre > code`。阅读态不可编辑；切到阅读态时视图重建，有正文或空块都回到预览。源码和预览不进文档。
+
+预览用依赖 `mermaid` 画 SVG，第一次打开预览才加载。主题是 `base`，流程图 `look` 是 `classic`，不用 neo 的发光。默认方框圆角 8px。亮暗各一套灰，跟外壳 `data-theme`。图的底色是透明，块底由样式表铺。空源码预览是空白，不写字，也不请求渲染。失败写错误文字。单次超过 5 秒写「渲染超时」。人在源码档打字时不渲染，切回预览再画。
+
+外观在 [md-editor-theme.md](md-editor-theme.md)（查阅时机：改这圈边框或右上角按钮时）。
+
 ## React 节点视图
 
-`src/editor/reactNodeView.ts`。不进 `schema.ts`，不从包入口导出。编辑器里只有 `code_block` 使用 `createReactNodeView`。`createReactMarkView` 有实现和测试，当前没有 mark 走它；颜色和链接仍是 schema 的 `toDOM`。
+`src/editor/reactNodeView.ts`。不进 `schema.ts`，不从包入口导出。编辑器里 `code_block` 和 `mermaid_block` 使用 `createReactNodeView`。`createReactMarkView` 有实现和测试，当前没有 mark 走它；颜色和链接仍是 schema 的 `toDOM`。
 
-节点用 `createReactNodeView(Component, options)` 挂到 `nodeViews`。每个视图自己 `createRoot`。可编辑正文是单独的 `contentDOM`，组件里用 `NodeViewContent` 占槽。工厂返回前 `flushSync` 把槽画出来，再把 `contentDOM` 挂进 `[data-node-view-content]`。`className` 以及 `data-*` / `aria-*` 写到 `contentDOM` 上，不是写到占位元素上。代码块把 `contentDOM` 指定成 `code`。
+节点用 `createReactNodeView(Component, options)` 挂到 `nodeViews`。每个视图自己 `createRoot`。可编辑正文是单独的 `contentDOM`，组件里用 `NodeViewContent` 占槽。工厂返回前 `flushSync` 把槽画出来，再把 `contentDOM` 挂进 `[data-node-view-content]`。`className` 以及 `data-*` / `aria-*` 写到 `contentDOM` 上，不是写到占位元素上。代码块和 Mermaid 都把 `contentDOM` 指定成 `code`。
 
 `update` 只在节点类型变了时返回 false。节点和 decorations 还是原来的引用就跳过 React。`ignoreMutation` 忽略壳层和 `contentDOM` 自己的属性变更，不忽略选区和正文内部变更。`stopEvent` 把 `contentDOM` 里的事件交给编辑器；壳层上的按钮、输入框和 `[data-node-view-stop-event="true"]` 拦住。拖拽和剪贴板事件不拦。节点 `updateAttributes` 走 `setNodeMarkup`。mark 的 `updateAttributes` 只改这个视图所在的那一段连续 mark。

@@ -2,6 +2,7 @@ import { InputRule, inputRules, textblockTypeInputRule, wrappingInputRule } from
 import type { MarkType, ResolvedPos } from 'prosemirror-model'
 import { Plugin, TextSelection, type Command, type EditorState, type Transaction } from 'prosemirror-state'
 import { normalizeCodeLanguage } from '../codeLanguages.ts'
+import { isMermaidInfo } from '../nodes/mermaid.ts'
 import { editorSchema } from '../schema.ts'
 
 const hashes = /^(#{1,6})\s$/
@@ -13,7 +14,7 @@ const rule = /^(-{3,}|\*{3,}) $/
 const taskMarker = /^\[( |x|X)\] $/
 const fence = /^```([A-Za-z0-9_+-]*)$/
 
-const { heading, blockquote, bullet_list, ordered_list, horizontal_rule, code_block, paragraph, task_list, task_item } =
+const { heading, blockquote, bullet_list, ordered_list, horizontal_rule, code_block, mermaid_block, paragraph, task_list, task_item } =
 	editorSchema.nodes
 const { strong, em, code, strike, link } = editorSchema.marks
 const skipCode = { inCodeMark: false } as const
@@ -140,10 +141,12 @@ export const codeBlockOnEnter: Command = (state, dispatch) => {
 	if (!empty || $from.parent.type !== paragraph || $from.parentOffset !== $from.parent.content.size) return false
 	const match = fence.exec($from.parent.textContent)
 	if (!match) return false
+	const mermaid = isMermaidInfo(match[1])
+	const nodeType = mermaid ? mermaid_block : code_block
 	const depth = $from.depth - 1
-	if (depth < 0 || !$from.node(depth).canReplaceWith($from.index(depth), $from.index(depth) + 1, code_block)) return false
+	if (depth < 0 || !$from.node(depth).canReplaceWith($from.index(depth), $from.index(depth) + 1, nodeType)) return false
 	if (!dispatch) return true
-	const block = code_block.create({ language: normalizeCodeLanguage(match[1]) })
+	const block = mermaid ? mermaid_block.create() : code_block.create({ language: normalizeCodeLanguage(match[1]) })
 	const from = $from.before()
 	const tr = state.tr.replaceWith(from, $from.after(), block)
 	dispatch(tr.setSelection(TextSelection.create(tr.doc, from + 1)))

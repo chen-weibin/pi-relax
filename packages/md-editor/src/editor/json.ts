@@ -1,5 +1,6 @@
 import MarkdownIt, { type Token } from 'markdown-it'
 import { normalizeCodeLanguage } from './codeLanguages.ts'
+import { isMermaidInfo } from './nodes/mermaid.ts'
 import { normalizeHexColor } from './marks/color.ts'
 import type { MarkJson } from './marks/index.ts'
 import type { TableCellJson, TableJson, TableRowJson } from './nodes/table.ts'
@@ -230,6 +231,11 @@ function restorePipes(text: string) {
 
 function codeBlockFromFence(token: Token): BlockJson {
 	const text = restorePipes(token.content.replace(/\n$/, ''))
+	if (isMermaidInfo(token.info)) {
+		const block: BlockJson = { type: 'mermaid_block' }
+		if (text) block.content = [{ type: 'text', text }]
+		return block
+	}
 	const block: BlockJson = { type: 'code_block', attrs: { language: normalizeCodeLanguage(token.info) } }
 	if (text) block.content = [{ type: 'text', text }]
 	return block
@@ -484,6 +490,10 @@ function serializeBlock(block: BlockJson): string {
 			.join('\n')
 	}
 	if (block.type === 'horizontal_rule') return '---'
+	if (block.type === 'mermaid_block') {
+		const text = block.content?.map((node) => node.text).join('') ?? ''
+		return `\`\`\`mermaid\n${text}\n\`\`\``
+	}
 	if (block.type === 'code_block') {
 		const text = block.content?.map((node) => node.text).join('') ?? ''
 		return `\`\`\`${normalizeCodeLanguage(block.attrs.language)}\n${text}\n\`\`\``

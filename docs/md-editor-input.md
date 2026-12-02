@@ -6,9 +6,9 @@
 
 ## 两套插件
 
-编辑态顺序：`history()`、块和 mark 的输入规则、粘贴链接、表内 `Tab` / `Shift-Tab`、`tableEditing()`、表格悬停、命令 keymap、Enter 链、`baseKeymap`、占位、任务勾选、链接点击、颜色浮层、定界符、代码块语言视图、代码高亮。
+编辑态顺序：`history()`、块和 mark 的输入规则、粘贴链接、表内 `Tab` / `Shift-Tab`、`tableEditing()`、表格悬停、命令 keymap、Enter 链、`baseKeymap`、占位、任务勾选、链接点击、颜色浮层、定界符、代码块语言视图、Mermaid 视图、代码高亮。
 
-阅读态只有占位、链接点击、同一份代码块语言视图和代码高亮。不挂 history、输入规则、表内移动、`tableEditing()`、表格悬停、命令键、Enter 链、`baseKeymap`、任务勾选、颜色浮层、定界符。已经上过的颜色和对齐仍由 schema 画出来。阅读态卸下 history 后撤销栈丢掉。表仍由 schema 画出。
+阅读态只有占位、链接点击、表格视图、同一份代码块语言视图、Mermaid 视图和代码高亮。不挂 history、输入规则、表内移动、`tableEditing()`、表格悬停、命令键、Enter 链、`baseKeymap`、任务勾选、颜色浮层、定界符。已经上过的颜色和对齐仍由 schema 画出来。阅读态卸下 history 后撤销栈丢掉。表仍由 schema 画出。Mermaid 视图重建后回到预览。
 
 `baseKeymap` 负责普通 Enter、Backspace，不进命令表。
 
@@ -49,7 +49,7 @@ mark：`**` 和 `__` → strong，`*` 和 `_` → em，不把 `**` / `__` 收成
 
 命令链：代码块围栏、横线、任务项 `splitListItem`（新项 `checked: false`）、列表项 `splitListItem`。对不上再交给 `baseKeymap`。
 
-当前段是段落、光标在段尾、整段是三个反引号再加可选语言（字母、数字、`_`、`+`、`-`）时，围栏换成 `code_block`，语言按语言表归一，光标进块内。父节点放不下 `code_block` 时不换，所以列表项和任务项的第一段保持段落。块内 Enter 由 `baseKeymap` 的 `newlineInCode` 插入换行。不认闭合围栏。
+当前段是段落、光标在段尾、整段是三个反引号再加可选语言（字母、数字、`_`、`+`、`-`）时，围栏换成 `code_block`，语言按语言表归一，光标进块内。整段第一个词是 `mermaid`（忽略大小写）时换成 `mermaid_block`，不进语言表。这个新块在编辑态打开源码，不先画预览。父节点放不下目标节点时不换，所以列表项和任务项的第一段保持段落。块内 Enter 由 `baseKeymap` 的 `newlineInCode` 插入换行。不认闭合围栏。
 
 有字的任务项或列表项拆成下一项。空项交给 `baseKeymap` 的 `liftEmptyBlock` 抬出列表。嵌套列表里末尾的空项仍由 `splitListItem` 拆开外层项。引用里的空段落同样被 `liftEmptyBlock` 抬出；有字的段落按 Enter 仍在引用里拆成下一段。
 

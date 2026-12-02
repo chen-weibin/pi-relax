@@ -7,6 +7,7 @@ export default defineConfig({
 	platform: 'neutral',
 	fixedExtension: false,
 	deps: {
+		alwaysBundle: ['mermaid'],
 		neverBundle: [
 			'react',
 			'react-dom',

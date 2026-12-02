@@ -5,6 +5,7 @@ import { doc } from './doc.ts'
 import { heading } from './heading.ts'
 import { horizontalRule } from './horizontalRule.ts'
 import { listItem } from './listItem.ts'
+import { mermaidBlock } from './mermaid.ts'
 import { orderedList } from './orderedList.ts'
 import { paragraph } from './paragraph.ts'
 import { table, tableCell, tableHeader, tableRow } from './table.ts'
@@ -18,6 +19,7 @@ export const nodes = {
 	heading,
 	blockquote,
 	horizontal_rule: horizontalRule,
+	mermaid_block: mermaidBlock,
 	code_block: codeBlock,
 	bullet_list: bulletList,
 	ordered_list: orderedList,

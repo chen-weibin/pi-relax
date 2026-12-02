@@ -10,6 +10,7 @@ import { colorMenuPlugin } from './colorMenu.ts'
 import { linkClickPlugin } from './linkClick.ts'
 import { markMarkersPlugin } from './markMarkers.ts'
 import { codeBlockViewPlugin } from './codeBlockView.ts'
+import { mermaidViewPlugin } from './mermaidView.ts'
 import { codeHighlightPlugin } from './codeHighlight.ts'
 import { tableControlsPlugin } from './tableControls.ts'
 import { tableViewPlugin } from './tableView.ts'
@@ -107,7 +108,7 @@ export function createEditorPlugins(
 	keybindings?: Keybindings,
 	mode: MdEditorMode = 'edit',
 ): Plugin[] {
-	if (mode === 'read') return [placeholderPlugin, linkClickPlugin('read'), tableViewPlugin, codeBlockViewPlugin, codeHighlightPlugin]
+	if (mode === 'read') return [placeholderPlugin, linkClickPlugin('read'), tableViewPlugin, codeBlockViewPlugin, mermaidViewPlugin, codeHighlightPlugin]
 	return [
 		historyPlugin,
 		blockInputRules,
@@ -125,6 +126,7 @@ export function createEditorPlugins(
 		markMarkersPlugin,
 		tableViewPlugin,
 		codeBlockViewPlugin,
+		mermaidViewPlugin,
 		codeHighlightPlugin,
 	]
 }

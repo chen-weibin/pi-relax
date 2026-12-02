@@ -56,6 +56,8 @@
 
 行内 `code` 等宽，`0.88em`，上下 2px、左右 4px，圆角 sm。底色亮色 neutral-200、暗色 neutral-700。`.mded pre` 用同一档底色，`pre-wrap`。代码块里的 `code` 是块级，内边距和底色清掉；暗色行内 `code` 的选择器更具体，清不掉的话每一行会画出一条灰底。代码块外壳 `.mded-code-block` 承接底色、圆角和内边距，下边距写死 20px。暗色这块和单独的 `.mded pre` 用 `--md-editor-surface-2`，再加 1px `--md-editor-border`，不用 neutral-700。里面的 `pre` 去掉自己的底色、内边距和外边距。没有节点视图时，单独的 `.mded pre` 仍是一块代码底。代码 token 的字色不在 token 表里：`.mded-token` 亮色用 `--shiki-light`，暗色用 `--shiki-dark`。
 
+Mermaid 外壳 `.mded-mermaid` 是 1px `--md-editor-border`、圆角 md，下边距 20px。亮色底是 `--md-editor-surface-2`，暗色底是 `--md-editor-neutral-950`，比正文底色深一档。图本身的底色画成透明，让这层底露出来。不写语言名。右上角 `.mded-mermaid-tools` 距边 8px，平时透明且不接指针，悬停或焦点在块内时用 `--md-editor-duration-fast` 淡入。只有一颗 24px 高的字按钮，亮色底 neutral-200，暗色底 neutral-800，字色是正文色。`prefers-reduced-motion: reduce` 时没有这段过渡。源码档里的 `pre` 去掉自己的底色、边框和外边距。预览最小高 72px，图最大宽 100%。空预览不写字。「正在渲染」用三级文字，错误用 `--md-editor-error`。不新加 token。
+
 通用触发器 `.mded-select` 高 24px，字号 sm。代码块上的 `.mded-code-lang` 高 28px，字号 base，用左内边距加 1px 边框做负外边距，语言文字和下面代码的左边对齐。默认没有底，也没有箭头。悬停、键盘聚焦或展开时才铺底并露出箭头；展开时箭头转到 90°。列表最高 240px，项高 30px，滚动条宽 6px。选中行用品牌色 16% 混色并画勾。面板用表面色、边框、圆角 md、阴影 lg 和 `--md-editor-z-popover`。
 
 定界符 `.mded-marker` 用三级文字色，等宽，`0.92em`，字重 500，`user-select: none`。颜色浮层用表面、边框、文字、阴影 lg 和同一档 popover 层级，没有过渡。

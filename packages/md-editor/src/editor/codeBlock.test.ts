@@ -50,8 +50,19 @@ describe('code block', () => {
 		assert.equal(unknown.content[0]?.type === 'code_block' && unknown.content[0].attrs.language, 'plaintext')
 		assert.equal(docJsonToMarkdown(unknown), '```plaintext\nconst a = 1\n```')
 
-		const mermaid = markdownToDocJson('```mermaid\ngraph TD\n```')
-		assert.equal(mermaid.content[0]?.type === 'code_block' && mermaid.content[0].attrs.language, 'plaintext')
+		const mermaid = markdownToDocJson('```mermaid\ngraph TD\n  A --> B\n```')
+		assert.equal(mermaid.content[0]?.type, 'mermaid_block')
+		assert.equal(mermaid.content[0]?.type === 'mermaid_block' && mermaid.content[0].content?.[0]?.text, 'graph TD\n  A --> B')
+		assert.equal(docJsonToMarkdown(mermaid), '```mermaid\ngraph TD\n  A --> B\n```')
+
+		const mermaidCase = markdownToDocJson('```Mermaid extra\ngraph TD\n```')
+		assert.equal(mermaidCase.content[0]?.type, 'mermaid_block')
+		assert.equal(docJsonToMarkdown(mermaidCase), '```mermaid\ngraph TD\n```')
+
+		const emptyMermaid = markdownToDocJson('```mermaid\n```')
+		assert.equal(emptyMermaid.content[0]?.type, 'mermaid_block')
+		assert.equal(emptyMermaid.content[0]?.type === 'mermaid_block' && emptyMermaid.content[0].content, undefined)
+		assert.equal(docJsonToMarkdown(emptyMermaid), '```mermaid\n\n```')
 
 		const empty = markdownToDocJson('```\n```')
 		assert.equal(empty.content[0]?.type, 'code_block')
@@ -85,6 +96,15 @@ describe('code block', () => {
 		assert.equal(block?.attrs.language, 'typescript')
 		assert.equal(block?.textContent, '')
 		assert.equal(turned.state.selection.$from.parent.type.name, 'code_block')
+
+		const mermaidValue = {
+			type: 'doc',
+			content: [{ type: 'paragraph', content: [{ type: 'text', text: '```Mermaid' }] }],
+		} as DocJson
+		const mermaidTurned = enterOnFence(mermaidValue)
+		assert.equal(mermaidTurned.handled, true)
+		assert.equal(mermaidTurned.state.doc.firstChild?.type.name, 'mermaid_block')
+		assert.equal(mermaidTurned.state.selection.$from.parent.type.name, 'mermaid_block')
 	})
 
 	it('leaves a fence in the first list item as a paragraph', () => {
@@ -107,5 +127,23 @@ describe('code block', () => {
 		const item = pressed.state.doc.firstChild?.firstChild
 		assert.equal(item?.firstChild?.type.name, 'paragraph')
 		assert.equal(item?.firstChild?.textContent, '```js')
+
+		const mermaidList = {
+			type: 'doc',
+			content: [
+				{
+					type: 'bullet_list',
+					content: [
+						{
+							type: 'list_item',
+							content: [{ type: 'paragraph', content: [{ type: 'text', text: '```mermaid' }] }],
+						},
+					],
+				},
+			],
+		} as DocJson
+		const mermaidPressed = enterOnFence(mermaidList)
+		assert.equal(mermaidPressed.handled, false)
+		assert.equal(mermaidPressed.state.doc.firstChild?.firstChild?.firstChild?.type.name, 'paragraph')
 	})
 })

@@ -17,6 +17,7 @@ export const codeBlock: NodeSpec = {
 			preserveWhitespace: 'full',
 			getAttrs(dom) {
 				const el = dom as HTMLElement
+				if (el.hasAttribute('data-mermaid') || /(?:^|\s)language-mermaid(?:\s|$)/.test(el.className)) return false
 				const fromClass = el.className.match(/(?:^|\s)language-([^\s]+)/)?.[1]
 				return { language: normalizeCodeLanguage(el.dataset.language ?? fromClass) }
 			},

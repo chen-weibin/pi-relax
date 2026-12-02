@@ -67,7 +67,8 @@ src/editor/types.ts       DocJson / BlockJson
 src/editor/json.ts        Markdown 进出
 src/editor/nodes/         一种节点一个文件
 src/editor/marks/         一种 mark 一个文件；color.ts 只做十六进制归一
-src/editor/plugins/       输入、键、占位、任务、链接、颜色、定界符、表格视图、代码块视图、代码高亮
+src/editor/plugins/       输入、键、占位、任务、链接、颜色、定界符、表格视图、代码块视图、Mermaid 视图、代码高亮
+src/editor/mermaidRender.ts  预览渲染，动态加载 mermaid
 src/editor/codeLanguages.ts
 src/editor/reactNodeView.ts
 ```
@@ -104,7 +105,7 @@ src/editor/reactNodeView.ts
 
 ## 构建
 
-`react` 和 `react-dom` 是 peer（`^19`）。`tsdown.config.mjs` 在共享选项上加 `platform: 'neutral'`、`entry: ['src/index.tsx']`，并保留 `fixedExtension: false`。JSX 用 `react-jsx`。`deps.neverBundle` 含 `react`、`react-dom`、ProseMirror 各包（含 `prosemirror-tables`）、`markdown-it`、`@floating-ui/react`、`cmdk`、`classnames`、`shiki`，以及 `/\.css$/`。产物保留 `import "./styles/base.css"`。构建脚本把 `src/styles/*.css` 抄到 `dist/styles/`。没有对外的 CSS export。`src/css.d.ts` 声明 `*.css`，供本包 `tsc` 用。
+`react` 和 `react-dom` 是 peer（`^19`）。`tsdown.config.mjs` 在共享选项上加 `platform: 'neutral'`、`entry: ['src/index.tsx']`，并保留 `fixedExtension: false`。JSX 用 `react-jsx`。`deps.neverBundle` 含 `react`、`react-dom`、ProseMirror 各包（含 `prosemirror-tables`）、`markdown-it`、`@floating-ui/react`、`cmdk`、`classnames`、`shiki`，以及 `/\.css$/`。`mermaid` 写在 `deps.alwaysBundle`，打进 `dist`。只把它留在 `dependencies`、不放进 `neverBundle` 时，构建仍会把它留成外部 `import`。产物保留 `import "./styles/base.css"`。构建脚本把 `src/styles/*.css` 抄到 `dist/styles/`。没有对外的 CSS export。`src/css.d.ts` 声明 `*.css`，供本包 `tsc` 用。
 
 消费方 `tsc` 走 `import`，读 `dist`。跑测试页的 `typecheck` 或 `build` 之前，先构建这个包。Vite 开发带 `development` 条件，读 `src/index.tsx`；`optimizeDeps.exclude` 含 `@relax/md-editor`。
 

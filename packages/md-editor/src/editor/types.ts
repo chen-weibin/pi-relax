@@ -4,6 +4,7 @@ import type { CodeBlockJson } from './nodes/codeBlock'
 import type { HeadingJson } from './nodes/heading'
 import type { HorizontalRuleJson } from './nodes/horizontalRule'
 import type { ListItemJson } from './nodes/listItem'
+import type { MermaidBlockJson } from './nodes/mermaid'
 import type { OrderedListJson } from './nodes/orderedList'
 import type { ParagraphJson } from './nodes/paragraph'
 import type { TableJson } from './nodes/table'
@@ -21,6 +22,7 @@ export type {
 	HeadingJson,
 	HorizontalRuleJson,
 	ListItemJson,
+	MermaidBlockJson,
 	OrderedListJson,
 	ParagraphJson,
 	TableJson,
@@ -35,6 +37,7 @@ export type BlockJson =
 	| HeadingJson
 	| BlockquoteJson
 	| HorizontalRuleJson
+	| MermaidBlockJson
 	| CodeBlockJson
 	| BulletListJson
 	| OrderedListJson
