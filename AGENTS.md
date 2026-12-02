@@ -38,7 +38,8 @@
 - [`docs/md-editor-schema.md`](docs/md-editor-schema.md) — 节点、mark 和 `DocJson`。查阅时机：加一种块或 mark、改 attrs，或在包外组装 JSON 时。
 - [`docs/md-editor-markdown.md`](docs/md-editor-markdown.md) — Markdown 进 `DocJson`、序列化写成什么、哪些语法被丢掉。查阅时机：改导入导出，或改测试页示例时。
 - [`docs/md-editor-input.md`](docs/md-editor-input.md) — 编辑态和阅读态的插件、命令键、输入规则、颜色浮层、定界符。查阅时机：改快捷键、行首语法、链接点击、任务勾选或上色时。
-- [`docs/md-editor-code.md`](docs/md-editor-code.md) — 代码块两套 DOM、语言表、`Select`、React 节点视图。查阅时机：改围栏、语言按钮或节点视图时。
+- [`docs/md-editor-code.md`](docs/md-editor-code.md) — 代码块两套 DOM、语言表、`Select`、高亮、Mermaid。查阅时机：改围栏、语言按钮或高亮时。
+- [`docs/md-editor-react-view.md`](docs/md-editor-react-view.md) — 节点和 mark 共用的 React 外壳：`contentDOM` 槽、更新、事件。查阅时机：给一种节点或 mark 加 React 视图，或在别处复用这层时。围栏和预览仍看 [`docs/md-editor-code.md`](docs/md-editor-code.md)。
 - [`docs/md-editor-theme.md`](docs/md-editor-theme.md) — `theme` / `themes`、token，以及正文、列表、代码块和下拉的样式。查阅时机：改亮暗色、局部覆盖，或改 `.mded` 外观时。
 - [`docs/web.md`](docs/web.md) — `app/web` 的 Tailwind / 设计 token 接入、Cursor 风四区布局、Composer 视觉规格。查阅时机：在 `app/web/` 下改 Tailwind 配置、调设计 token、改 URL 路由、改三栏尺寸、改 Composer / Setting / Sidebar 外壳时。文件类型图标哪些已有、哪些待补见 [`docs/file-icons.md`](docs/file-icons.md)。原子组件的「何时用 / API / 视觉」在 [`docs/ui.md`](docs/ui.md)。对话区渲染架构见 [`docs/web-conversation.md`](docs/web-conversation.md)。会话与 SSE 的接入顺序见 [`docs/web-app.md`](docs/web-app.md)。右侧扩展区插件、壳层 tab、FsApi/PtyApi 见 [`docs/web-extension.md`](docs/web-extension.md)。
 - [`docs/web-setting.md`](docs/web-setting.md) — 全屏 Setting 侧栏四项平级导航（去掉两段成组）、通用/外观 ThemeSelector/模型/代理模块范围、`/api/settings` 与 `/api/profile`、模型提供商对接、跨分类搜索。查阅时机：改 Setting 侧栏 nav、接用户名与头像、模型双源与 Composer 对齐、做出队/中止策略表单，或新增一项配置（必须同时登记 `SETTING_ENTRIES` 和锚点）时。

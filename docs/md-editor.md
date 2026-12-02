@@ -9,7 +9,8 @@
 - [md-editor-schema.md](md-editor-schema.md) — 节点、mark 和 `DocJson`。查阅时机：加一种块或 mark、改 attrs，或调用方要组装 JSON 时。
 - [md-editor-markdown.md](md-editor-markdown.md) — `markdownToDocJson` 收什么、序列化写成什么、哪些语法被丢掉。查阅时机：改导入导出，或改测试页示例时。
 - [md-editor-input.md](md-editor-input.md) — 编辑态和阅读态的插件、命令键、输入规则、颜色浮层、定界符。查阅时机：改快捷键、行首语法、链接点击、任务勾选或上色时。
-- [md-editor-code.md](md-editor-code.md) — 代码块、语言表、语言下拉 `Select`、代码高亮、React 节点视图。查阅时机：改围栏、语言按钮、高亮或节点视图时。
+- [md-editor-code.md](md-editor-code.md) — 代码块、语言表、语言下拉 `Select`、代码高亮、Mermaid。查阅时机：改围栏、语言按钮或高亮时。
+- [md-editor-react-view.md](md-editor-react-view.md) — 节点和 mark 的 React 外壳：`contentDOM` 槽、更新、事件。查阅时机：给一种节点或 mark 加 React 视图，或改这层挂法时。代码块和 Mermaid 怎么用它见 [md-editor-code.md](md-editor-code.md)。
 - [md-editor-theme.md](md-editor-theme.md) — `theme` / `themes`、token 和 `.mded` 样式。查阅时机：改亮暗色、局部覆盖，或改正文、列表、代码块外观时。
 
 ## 公开出口
@@ -70,7 +71,7 @@ src/editor/marks/         一种 mark 一个文件；color.ts 只做十六进制
 src/editor/plugins/       输入、键、占位、任务、链接、颜色、定界符、表格视图、代码块视图、Mermaid 视图、图片视图、代码高亮
 src/editor/mermaidRender.ts  预览渲染，动态加载 mermaid
 src/editor/codeLanguages.ts
-src/editor/reactNodeView.ts
+src/editor/reactNodeView.ts  节点和 mark 的 React 外壳，见 react-view 分文
 ```
 
 节点文件和 mark 文件只放规格和 JSON 类型。输入规则、快捷键、Markdown、NodeView 不放进去。

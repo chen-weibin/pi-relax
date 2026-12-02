@@ -31,7 +31,7 @@
 
 ## 图片
 
-图片是原子块。地址存在节点的 `src` 上，本地图是 `data:image/png|jpeg|gif|webp;base64,…`，外链是 `http:` 或 `https:`。不另存文件。粘贴或拖入时只收第一张图；不是这四种，或单张超过 5MB，就不插入。这 5MB 是内存和 localStorage 配额的上限，更大要改成文件存储。阅读态不插入。
+图片是原子块，视图是 [md-editor-react-view.md](md-editor-react-view.md) 的 `createReactNodeView`，`content: false`（查阅时机：改这层挂法，而不是改缩放时）。地址存在节点的 `src` 上，本地图是 `data:image/png|jpeg|gif|webp;base64,…`，外链是 `http:` 或 `https:`。不另存文件。粘贴或拖入时只收第一张图；不是这四种，或单张超过 5MB，就不插入。这 5MB 是内存和 localStorage 配额的上限，更大要改成文件存储。阅读态不插入。
 
 默认居中。块铺满栏宽，图本身按 `align` 靠左、居中或靠右。还没拖过时按原始尺寸显示，并且不超过栏宽。选中后图周围一圈线，四个角各一个点。拖任意一角只改宽度，高度跟当时的原始宽高比；图还没加载出原始尺寸时不改。宽度夹在 48px 和编辑器内容宽度之间。松手才写入 `width`。不拖整块换位置，也不单独改高度。
 
