@@ -1,5 +1,6 @@
 import MarkdownIt, { type Token } from 'markdown-it'
 import { normalizeCodeLanguage } from './codeLanguages.ts'
+import { imageAlign, imageSrc, imageWidth, type ImageJson } from './nodes/image.ts'
 import { isMermaidInfo } from './nodes/mermaid.ts'
 import { normalizeHexColor } from './marks/color.ts'
 import type { MarkJson } from './marks/index.ts'
@@ -62,6 +63,12 @@ function parseBlocks(tokens: Token[], allowTable = true): BlockJson[] {
 		}
 		if (depth === 0 && token.type === 'hr') {
 			blocks.push({ type: 'horizontal_rule' })
+			index += 1
+			continue
+		}
+		if (depth === 0 && token.type === 'html_block') {
+			const image = imageFromHtml(token.content)
+			if (image) blocks.push(image)
 			index += 1
 			continue
 		}
@@ -243,7 +250,7 @@ function codeBlockFromFence(token: Token): BlockJson {
 
 function listItemBlock(inner: BlockJson[]): ListItemJson {
 	const first = inner[0]
-	if (first?.type === 'paragraph' || first?.type === 'task_list') {
+	if (first?.type === 'paragraph' || first?.type === 'task_list' || first?.type === 'image') {
 		return { type: 'list_item', content: [first, ...inner.slice(1)] }
 	}
 	return { type: 'list_item', content: [{ type: 'paragraph' }, ...inner] }
@@ -320,11 +327,52 @@ function headingBlock(open: Token, inline: Token | undefined): BlockJson | null 
 	return block
 }
 
-function paragraphBlock(inline: Token | undefined): BlockJson {
+function paragraphBlock(inline: Token | undefined): BlockJson | null {
+	const image = soleImage(inline)
+	if (image !== undefined) return image
 	const content = inlineText(inline)
 	const block: BlockJson = { type: 'paragraph' }
 	if (content.length > 0) block.content = content
 	return block
+}
+
+function soleImage(token: Token | undefined): ImageJson | null | undefined {
+	if (!token || token.type !== 'inline') return undefined
+	const children = (token.children ?? []).filter((child) => child.type !== 'softbreak' && !(child.type === 'text' && !child.content.trim()))
+	if (children.length !== 1) return undefined
+	const only = children[0]
+	if (!only) return undefined
+	if (only.type === 'image') return imageFromMarkdown(only)
+	if (only.type === 'html_inline' && /^\s*<img\b/i.test(only.content)) return imageFromHtml(only.content)
+	return undefined
+}
+
+function imageFromMarkdown(token: Token): ImageJson | null {
+	const src = imageSrc(token.attrGet('src') ?? '')
+	if (!src) return null
+	const alt = (token.children ?? []).map((child) => (child.type === 'text' ? child.content : '')).join('')
+	return { type: 'image', attrs: { src, alt, align: 'center', width: null } }
+}
+
+function imageFromHtml(html: string): ImageJson | null {
+	const match = html.trim().match(/^<img\b([^>]*)\/?>$/i)
+	if (!match) return null
+	const attrs = match[1] ?? ''
+	const src = imageSrc(decodeAttr(attrValue(attrs, 'src')))
+	if (!src) return null
+	return {
+		type: 'image',
+		attrs: {
+			src,
+			alt: decodeAttr(attrValue(attrs, 'alt')),
+			align: imageAlign(attrValue(attrs, 'data-align')),
+			width: imageWidth(attrValue(attrs, 'width')),
+		},
+	}
+}
+
+function decodeAttr(value: string) {
+	return value.replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
 }
 
 const openMark: Record<string, (token: Token) => MarkJson> = {
@@ -490,6 +538,7 @@ function serializeBlock(block: BlockJson): string {
 			.join('\n')
 	}
 	if (block.type === 'horizontal_rule') return '---'
+	if (block.type === 'image') return serializeImage(block)
 	if (block.type === 'mermaid_block') {
 		const text = block.content?.map((node) => node.text).join('') ?? ''
 		return `\`\`\`mermaid\n${text}\n\`\`\``
@@ -508,6 +557,21 @@ function serializeBlock(block: BlockJson): string {
 }
 
 const wrapOrder = ['link', 'em', 'strong', 'strike', 'code'] as const
+
+function serializeImage(block: ImageJson) {
+	const align = imageAlign(block.attrs.align)
+	const width = imageWidth(block.attrs.width)
+	const { src, alt } = block.attrs
+	if (align === 'center' && width == null && !/[\r\n[\]\\]/.test(alt) && !/[\s()]/.test(src)) return `![${alt}](${src})`
+	const attrs = [`src="${escapeAttr(src)}"`, `alt="${escapeAttr(alt)}"`]
+	if (width != null) attrs.push(`width="${width}"`)
+	if (align !== 'center') attrs.push(`data-align="${align}"`)
+	return `<img ${attrs.join(' ')}>`
+}
+
+function escapeAttr(value: string) {
+	return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
 
 function serializeInline(nodes: readonly InlineJson[] | undefined) {
 	if (!nodes || nodes.length === 0) return ''

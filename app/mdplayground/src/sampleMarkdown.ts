@@ -1,5 +1,5 @@
 // 还没做的语法先不放进这篇。做完后再补进 sampleMarkdown，仍由侧栏「示例」覆盖载入：
-// 图片 6.10、硬换行 6.11。
+// 硬换行 6.11。
 export const sampleMarkdown = `# 编辑器示例
 
 这篇覆盖当前已经能编辑的语法。侧栏「示例」会用它覆盖当前文档。
@@ -119,6 +119,12 @@ graph TD
 | a | b | c |
 
 悬停表格上沿或左沿的沟槽时，可以插入或删除行列，按钮不贴在边线上。表头左侧的圆条展开后改整张表的对齐。表头有底色，第一行不放删除。
+
+## 图片
+
+![色块](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAL0lEQVR42u3OIQEAAAgDMAKShew0gBg3E/Ornr2kEhAQEBAQEBAQEBAQEBAQSAceIPakl81umroAAAAASUVORK5CYII=)
+
+默认居中。悬停右上角可以改成左对齐或右对齐。选中后拖四个角，按原图比例放大或缩小。
 
 ## 分隔线
 

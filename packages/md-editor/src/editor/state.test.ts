@@ -6,6 +6,7 @@ import { createEditorState } from './EditorCore.ts'
 import { createEmptyDocJson } from './json.ts'
 import { codeBlockViewPlugin } from './plugins/codeBlockView.ts'
 import { mermaidViewPlugin } from './plugins/mermaidView.ts'
+import { imageViewPlugin } from './plugins/imageView.ts'
 import { codeHighlightPlugin } from './plugins/codeHighlight.ts'
 import { commandBindings, createEditorPlugins } from './plugins/keymap.ts'
 import { markMarkersPlugin } from './plugins/markMarkers.ts'
@@ -61,7 +62,7 @@ describe('editor state', () => {
 	it('keeps editing plugins in edit mode and the code block view in both modes', () => {
 		const historyPlugin = history()
 		const edit = createEditorPlugins(historyPlugin)
-		assert.equal(edit.length, 18)
+		assert.equal(edit.length, 19)
 		assert.equal(edit[0], historyPlugin)
 		assert.equal(edit[5], tableControlsPlugin)
 		assert.equal(edit[9], placeholderPlugin)
@@ -71,15 +72,17 @@ describe('editor state', () => {
 		assert.equal(edit[14], tableViewPlugin)
 		assert.equal(edit[15], codeBlockViewPlugin)
 		assert.equal(edit[16], mermaidViewPlugin)
-		assert.equal(edit[17], codeHighlightPlugin)
+		assert.equal(edit[17], imageViewPlugin)
+		assert.equal(edit[18], codeHighlightPlugin)
 
 		const read = createEditorPlugins(historyPlugin, undefined, 'read')
-		assert.equal(read.length, 6)
+		assert.equal(read.length, 7)
 		assert.equal(read[0], placeholderPlugin)
 		assert.equal(typeof read[1]?.props.handleDOMEvents?.click, 'function')
 		assert.equal(read[2], tableViewPlugin)
 		assert.equal(read[3], codeBlockViewPlugin)
 		assert.equal(read[4], mermaidViewPlugin)
-		assert.equal(read[5], codeHighlightPlugin)
+		assert.equal(read[5], imageViewPlugin)
+		assert.equal(read[6], codeHighlightPlugin)
 	})
 })

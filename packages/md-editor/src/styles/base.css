@@ -531,6 +531,131 @@
 	color: var(--md-editor-error);
 }
 
+.mded-image {
+	display: flex;
+	margin: 0 0 var(--md-editor-paragraph-gap);
+	max-width: 100%;
+}
+
+.mded-image[data-align='left'] {
+	justify-content: flex-start;
+}
+
+.mded-image[data-align='center'] {
+	justify-content: center;
+}
+
+.mded-image[data-align='right'] {
+	justify-content: flex-end;
+}
+
+.mded-image-frame {
+	position: relative;
+	width: fit-content;
+	max-width: 100%;
+	line-height: 0;
+}
+
+.mded-image-frame img {
+	display: block;
+	width: auto;
+	max-width: 100%;
+	height: auto;
+}
+
+.mded-image-frame[data-sized] img {
+	width: 100%;
+}
+
+.mded-image-frame[data-selected] {
+	outline: 1px solid var(--md-editor-brand);
+}
+
+.mded-image-tools {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	z-index: 1;
+	display: flex;
+	gap: 4px;
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	transition:
+		opacity var(--md-editor-duration-fast) ease,
+		visibility var(--md-editor-duration-fast) ease;
+}
+
+.mded-image:hover .mded-image-tools,
+.mded-image:focus-within .mded-image-tools {
+	opacity: 1;
+	visibility: visible;
+	pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mded-image-tools {
+		transition: none;
+	}
+}
+
+.mded-image-tools button {
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 1px solid var(--md-editor-border);
+	border-radius: var(--md-editor-radius-sm);
+	background: var(--md-editor-surface);
+	color: var(--md-editor-text-3);
+	cursor: pointer;
+}
+
+.mded-image-tools button[aria-pressed='true'] {
+	background: var(--md-editor-brand);
+	color: #fff;
+}
+
+.mded-image-tools button svg {
+	display: block;
+	width: 24px;
+	height: 24px;
+	pointer-events: none;
+}
+
+.mded-image-handle {
+	position: absolute;
+	width: 8px;
+	height: 8px;
+	padding: 0;
+	border: 1px solid var(--md-editor-brand);
+	border-radius: 50%;
+	background: #fff;
+}
+
+.mded-image-handle[data-corner='nw'] {
+	top: -4px;
+	left: -4px;
+	cursor: nwse-resize;
+}
+
+.mded-image-handle[data-corner='ne'] {
+	top: -4px;
+	right: -4px;
+	cursor: nesw-resize;
+}
+
+.mded-image-handle[data-corner='sw'] {
+	bottom: -4px;
+	left: -4px;
+	cursor: nesw-resize;
+}
+
+.mded-image-handle[data-corner='se'] {
+	bottom: -4px;
+	right: -4px;
+	cursor: nwse-resize;
+}
+
 .mded-select-root {
 	display: inline-flex;
 	max-width: 100%;

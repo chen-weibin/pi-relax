@@ -67,7 +67,7 @@ src/editor/types.ts       DocJson / BlockJson
 src/editor/json.ts        Markdown 进出
 src/editor/nodes/         一种节点一个文件
 src/editor/marks/         一种 mark 一个文件；color.ts 只做十六进制归一
-src/editor/plugins/       输入、键、占位、任务、链接、颜色、定界符、表格视图、代码块视图、Mermaid 视图、代码高亮
+src/editor/plugins/       输入、键、占位、任务、链接、颜色、定界符、表格视图、代码块视图、Mermaid 视图、图片视图、代码高亮
 src/editor/mermaidRender.ts  预览渲染，动态加载 mermaid
 src/editor/codeLanguages.ts
 src/editor/reactNodeView.ts
@@ -99,7 +99,7 @@ src/editor/reactNodeView.ts
 | `mdplayground.theme` | `dark` 才是暗色，其它情况是亮色 |
 | `mdplayground.sidebar-open` | `0` 收起，`1` 展开，缺省展开 |
 
-读写失败就忽略，当次操作仍留在页面上。「示例」用 `markdownToDocJson` 解析 `src/sampleMarkdown.ts`，整篇覆盖并写入 `mdplayground.doc`。示例只含当前往返能保住的语法。解析会丢掉的语法见 [md-editor-markdown.md](md-editor-markdown.md)（查阅时机：核对示例为什么没有图片时）。
+读写失败就忽略，当次操作仍留在页面上。「示例」用 `markdownToDocJson` 解析 `src/sampleMarkdown.ts`，整篇覆盖并写入 `mdplayground.doc`。示例只含当前往返能保住的语法。图片的 `src` 写在 `DocJson` 里，本地图是 base64 data URL，大图可能超出 localStorage 配额，写失败就留在当次页面上。解析会丢掉的语法见 [md-editor-markdown.md](md-editor-markdown.md)（查阅时机：核对示例里某种语法为什么没进来时）。
 
 壳层主题在 `src/theme.css`，变量前缀 `--pg-`，样式表不引用编辑器的 CSS。数值和编辑器主题对齐，暗色正文除外：壳是 `--pg-text: #f1f1f1`，编辑器正文是 `#d8d8d8`。`shell.css` 用 Tailwind v4，把 `--pg-*` 映成 `app`、`sidebar`、`surface`、`fg`、`border`。`--pg-*` 只写在 `[data-theme]` 上，所以同一组映射在这个选择器上再写一遍，工具类才能跟着主题变。顶栏切换时，壳的 `data-theme` 和 `MdEditor` 的 `theme` 一起变。
 

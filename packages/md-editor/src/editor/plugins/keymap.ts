@@ -12,6 +12,7 @@ import { markMarkersPlugin } from './markMarkers.ts'
 import { codeBlockViewPlugin } from './codeBlockView.ts'
 import { mermaidViewPlugin } from './mermaidView.ts'
 import { codeHighlightPlugin } from './codeHighlight.ts'
+import { imageViewPlugin } from './imageView.ts'
 import { tableControlsPlugin } from './tableControls.ts'
 import { tableViewPlugin } from './tableView.ts'
 import { placeholderPlugin } from './placeholder.ts'
@@ -109,7 +110,7 @@ export function createEditorPlugins(
 	keybindings?: Keybindings,
 	mode: MdEditorMode = 'edit',
 ): Plugin[] {
-	if (mode === 'read') return [placeholderPlugin, linkClickPlugin('read'), tableViewPlugin, codeBlockViewPlugin, mermaidViewPlugin, codeHighlightPlugin]
+	if (mode === 'read') return [placeholderPlugin, linkClickPlugin('read'), tableViewPlugin, codeBlockViewPlugin, mermaidViewPlugin, imageViewPlugin, codeHighlightPlugin]
 	return [
 		historyPlugin,
 		blockInputRules,
@@ -128,6 +129,7 @@ export function createEditorPlugins(
 		tableViewPlugin,
 		codeBlockViewPlugin,
 		mermaidViewPlugin,
+		imageViewPlugin,
 		codeHighlightPlugin,
 	]
 }
