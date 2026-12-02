@@ -5,7 +5,7 @@ import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirr
 import { goToNextCell, tableEditing } from 'prosemirror-tables'
 import { type Command, type Plugin } from 'prosemirror-state'
 import { editorSchema } from '../schema.ts'
-import { blockInputRules, codeBlockOnEnter, horizontalRuleOnEnter, linkSyntaxPlugin } from './inputRules.ts'
+import { blockInputRules, codeBlockOnEnter, horizontalRuleOnEnter, linkSyntaxPlugin, tableOnEnter } from './inputRules.ts'
 import { colorMenuPlugin } from './colorMenu.ts'
 import { linkClickPlugin } from './linkClick.ts'
 import { markMarkersPlugin } from './markMarkers.ts'
@@ -47,6 +47,7 @@ const { strong, em, code, strike, link } = editorSchema.marks
 export const enterCommand = chainCommands(
 	codeBlockOnEnter,
 	horizontalRuleOnEnter,
+	tableOnEnter,
 	splitListItem(task_item, { checked: false }),
 	splitListItem(list_item),
 )

@@ -1,5 +1,5 @@
 import { InputRule, inputRules, textblockTypeInputRule, wrappingInputRule } from 'prosemirror-inputrules'
-import type { MarkType, ResolvedPos } from 'prosemirror-model'
+import type { MarkType, NodeType, ResolvedPos } from 'prosemirror-model'
 import { Plugin, TextSelection, type Command, type EditorState, type Transaction } from 'prosemirror-state'
 import { normalizeCodeLanguage } from '../codeLanguages.ts'
 import { isMermaidInfo } from '../nodes/mermaid.ts'
@@ -13,8 +13,9 @@ const ruleText = /^(-{3,}|\*{3,})$/
 const rule = /^(-{3,}|\*{3,}) $/
 const taskMarker = /^\[( |x|X)\] $/
 const fence = /^```([A-Za-z0-9_+-]*)$/
+const tableSpace = /^table $/
 
-const { heading, blockquote, bullet_list, ordered_list, horizontal_rule, code_block, mermaid_block, paragraph, task_list, task_item } =
+const { heading, blockquote, bullet_list, ordered_list, horizontal_rule, code_block, mermaid_block, paragraph, task_list, task_item, table, table_row, table_cell, table_header } =
 	editorSchema.nodes
 const { strong, em, code, strike, link } = editorSchema.marks
 const skipCode = { inCodeMark: false } as const
@@ -36,6 +37,7 @@ export const blockInputRules = inputRules({
 		}),
 		taskListRule(),
 		horizontalRuleRule(),
+		tableRule(),
 		markRule(/\*\*([^*]+)\*\*$/, strong),
 		markRule(/__([^_]+)__$/, strong),
 		markRule(/(?<!\*)\*([^*]+)\*$/, em),
@@ -131,8 +133,19 @@ function horizontalRuleRule() {
 		const parent = $start.parent
 		if (!parent.isTextblock || parent.content.size !== end - start) return null
 		if (!ruleText.test(parent.textContent)) return null
-		if (!canReplaceTextblock($start)) return null
+		if (!canReplaceTextblock($start, horizontal_rule)) return null
 		return replaceWithRule(state, $start)
+	}, skipCode)
+}
+
+function tableRule() {
+	return new InputRule(tableSpace, (state, _match, start, end) => {
+		const $start = state.doc.resolve(start)
+		const parent = $start.parent
+		if (!parent.isTextblock || parent.content.size !== end - start) return null
+		if (parent.textContent !== 'table') return null
+		if (!canReplaceTextblock($start, table)) return null
+		return replaceWithTable(state, $start)
 	}, skipCode)
 }
 
@@ -157,15 +170,35 @@ export const horizontalRuleOnEnter: Command = (state, dispatch) => {
 	const { $from, empty } = state.selection
 	if (!empty || !$from.parent.isTextblock || $from.parentOffset !== $from.parent.content.size) return false
 	if (!ruleText.test($from.parent.textContent)) return false
-	if (!canReplaceTextblock($from)) return false
+	if (!canReplaceTextblock($from, horizontal_rule)) return false
 	dispatch?.(replaceWithRule(state, $from))
 	return true
 }
 
-function canReplaceTextblock($inside: ResolvedPos) {
+export const tableOnEnter: Command = (state, dispatch) => {
+	const { $from, empty } = state.selection
+	if (!empty || !$from.parent.isTextblock || $from.parentOffset !== $from.parent.content.size) return false
+	if ($from.parent.textContent !== 'table') return false
+	if (!canReplaceTextblock($from, table)) return false
+	dispatch?.(replaceWithTable(state, $from))
+	return true
+}
+
+function canReplaceTextblock($inside: ResolvedPos, nodeType: NodeType) {
 	const depth = $inside.depth - 1
 	if (depth < 0) return false
-	return $inside.node(depth).canReplaceWith($inside.index(depth), $inside.index(depth) + 1, horizontal_rule)
+	return $inside.node(depth).canReplaceWith($inside.index(depth), $inside.index(depth) + 1, nodeType)
+}
+
+function replaceWithTable(state: EditorState, $inside: ResolvedPos): Transaction {
+	const cell = (header: boolean) => (header ? table_header : table_cell).create(null, paragraph.create())
+	const node = table.create(null, [
+		table_row.create(null, [cell(true), cell(true)]),
+		table_row.create(null, [cell(false), cell(false)]),
+	])
+	const from = $inside.before()
+	const tr = state.tr.replaceWith(from, $inside.after(), node)
+	return tr.setSelection(TextSelection.create(tr.doc, from + 4))
 }
 
 function replaceWithRule(state: EditorState, $inside: ResolvedPos): Transaction {

@@ -7,6 +7,7 @@ import type { EditorView } from 'prosemirror-view'
 import { createEditorState } from './EditorCore.ts'
 import { createEmptyDocJson, docJsonToMarkdown, markdownToDocJson } from './json.ts'
 import { createEditorPlugins } from './plugins/keymap.ts'
+import { blockInputRules } from './plugins/inputRules.ts'
 import { deleteTableColumn, deleteTableRow, insertTableColumn, insertTableRow, setTableAlign } from './plugins/tableControls.ts'
 import type { DocJson } from './types.ts'
 
@@ -206,6 +207,52 @@ describe('tables', () => {
 		assert.equal(docJsonToMarkdown(json), '| 甲 | 乙 |\n| ---: | ---: |\n| 丙 | 丁 |')
 	})
 
+	it('turns a lone table word into a blank 2x2 table', () => {
+		const word = paragraph('table')
+		const atEnd = endOfFirstBlock(word)
+		const typed = typeSpace(word, atEnd)
+		assert.equal(typed.handled, true)
+		assertBlankTable(typed.state)
+
+		const entered = pressEnter(word)
+		assert.equal(entered.handled, true)
+		assertBlankTable(entered.state)
+
+		for (const text of ['Table', 'a table']) {
+			const ignored = typeSpace(paragraph(text), endOfFirstBlock(paragraph(text)))
+			assert.equal(ignored.handled, false)
+			assert.equal(ignored.state.doc.firstChild?.type.name, 'paragraph')
+			assert.equal(ignored.state.doc.textContent, text)
+		}
+
+		const middle = typeSpace(word, 3)
+		assert.equal(middle.handled, false)
+		assert.equal(middle.state.doc.textContent, 'table')
+
+		const earlyEnter = pressEnter(word, 3)
+		assert.equal(earlyEnter.state.doc.firstChild?.type.name, 'paragraph')
+		assert.equal(earlyEnter.state.doc.textContent, 'table')
+
+		const item = {
+			type: 'doc',
+			content: [
+				{
+					type: 'bullet_list',
+					content: [
+						{ type: 'list_item', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'table' }] }] },
+					],
+				},
+			],
+		} as DocJson
+		const inList = typeSpace(item, endOfFirstBlock(item))
+		assert.equal(inList.handled, false)
+		assert.equal(inList.state.doc.firstChild?.type.name, 'bullet_list')
+		const split = pressEnter(item)
+		assert.equal(split.handled, true)
+		assert.equal(split.state.doc.firstChild?.type.name, 'bullet_list')
+		assert.equal(split.state.doc.textContent, 'table')
+	})
+
 	it('wraps the table in a horizontal scroll container', async () => {
 		const { installTestDom } = await import('./testDom.ts')
 		installTestDom()
@@ -227,6 +274,61 @@ describe('tables', () => {
 		view.destroy()
 	})
 })
+
+function paragraph(text: string): DocJson {
+	return { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] } as DocJson
+}
+
+function endOfFirstBlock(value: DocJson) {
+	const state = createEditorState(value, createEditorPlugins(history()))
+	return state.selection.$from.end()
+}
+
+function typeSpace(value: DocJson, from: number) {
+	const view = {
+		composing: false,
+		state: createEditorState(value, createEditorPlugins(history())),
+		dispatch(transaction: Transaction) {
+			view.state = view.state.apply(transaction)
+		},
+	}
+	const handled = blockInputRules.props.handleTextInput?.call(
+		blockInputRules,
+		view as unknown as EditorView,
+		from,
+		from,
+		' ',
+		() => view.state.tr,
+	)
+	return { handled, state: view.state }
+}
+
+function pressEnter(value: DocJson, at?: number) {
+	let state = createEditorState(value, createEditorPlugins(history()))
+	const pos = at ?? state.selection.$from.end()
+	state = state.apply(state.tr.setSelection(TextSelection.create(state.doc, pos)))
+	return pressKey(state, 'Enter')
+}
+
+function assertBlankTable(state: EditorState) {
+	const table = state.doc.firstChild
+	assert.equal(state.doc.childCount, 1)
+	assert.equal(table?.type.name, 'table')
+	assert.equal(table?.childCount, 2)
+	assert.equal(table?.child(0).childCount, 2)
+	assert.equal(table?.child(1).childCount, 2)
+	assert.equal(table?.child(0).child(0).type.name, 'table_header')
+	assert.equal(table?.child(0).child(1).type.name, 'table_header')
+	assert.equal(table?.child(1).child(0).type.name, 'table_cell')
+	assert.equal(table?.child(1).child(1).type.name, 'table_cell')
+	assert.equal(state.doc.textContent, '')
+	const $from = state.selection.$from
+	assert.equal($from.parent.type.name, 'paragraph')
+	assert.equal($from.parentOffset, 0)
+	assert.equal($from.node(-1).type.name, 'table_header')
+	assert.equal($from.index(-2), 0)
+	assert.equal($from.index(-3), 0)
+}
 
 function editTable(
 	doc: DocJson,
