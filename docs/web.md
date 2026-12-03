@@ -356,6 +356,7 @@ src/
 - `main` 的 `minSize={630}` 保证内层 content(320) + ext(300) + 分隔条不会把空间压到不可用。
 - `Sidebar` 用 `preserve-pixel-size`:窗口缩放时先保住左侧像素宽度,多出或少掉的空间让给右侧 `main`。窗口缩到 `main` 的 `minSize` 顶住后,侧边栏才会被迫变窄。
 - 拖拽由 [`Workspace.tsx`](../app/web/src/pages/Workspace.tsx) 顶部的 `SIDEBAR_RESIZABLE` 控制,当前是 `false`:宽度锁在 `SIDEBAR_WIDTH`(250px),不渲染分隔条,外层 Group `disabled`,库不会在侧栏边缘挂拖拽热区,悬停不再出现 `col-resize`。外层 `app-shell` 不读不写已存宽度。侧栏自带 `border-r`。改成 `true` 后可在 200–400px 之间拖,并恢复外层宽度持久化;`maxSize={400}` 防止拖太宽挤掉主展示区。
+- 这四块 Panel 都传 `style={{ overflow: 'hidden' }}`,盖住库内层默认的 `overflow: auto`。滚动留在侧栏列表、对话列、扩展区内部。列变窄时 Composer 的 `layout` 位移会探出几像素,若外壳仍是 `auto`,会闪出横向滚动条并把中间内容顶一下。`/ui` 里的演示面板不传这个 style。
 
 ### 收起/展开
 
