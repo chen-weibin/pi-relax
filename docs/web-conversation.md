@@ -40,7 +40,7 @@ AgentSessionEvent → adaptAgentSession → BlockFeedEvent → runtime.apply
 
 ## 数据模型
 
-`BlockSnapshot` 按 `kind: BlockKind` 判别。`user-text` / `thinking` / `text` 的 `data` 是 `{ text: string }`。`tool` 的 `data` 是名字、参数文本、结果文本和 `isError`。类型按 kind 分开。助手错误不是块。
+`BlockSnapshot` 按 `kind: BlockKind` 判别。`user-text` / `thinking` / `text` / `note` 的 `data` 是 `{ text: string }`。`tool` 的 `data` 是名字、参数文本、结果文本和 `isError`。类型按 kind 分开。`note` 是助手失败或中断的说明，`text-fg-disabled` 的一行，比正文浅，不进探索组。
 
 块上只保留 `contentPhase` + `data`。已删除 `executionPhase` / `revealPhase` / `snapshotOf`。打字机播放是 Thinking 组件的局部 UI 状态，不回写 runtime。
 
@@ -177,7 +177,7 @@ AgentSessionEvent → adaptAgentSession → BlockFeedEvent → runtime.apply
 
 ## 历史与实时
 
-打开会话：`SessionContext.messages`（热会话已含还没落盘的那条）→ `historyToMessages`（Worker，失败则主线程）→ `runtime.replace`。若客户端还留着最近一次助手 `message_update`，且 history 里没有这条，`replace` 之后先补上，再 `apply` 实时事件。放行后目录仍是 running、runtime 却是 idle 时调用 `resumeLive`：末尾没结果的块重新打开，已有结果的工具保持结束。正文或思考增量带了截至目前的全文时，缺块也按全文建出来。消息有字符串 `id` 用它，否则用 `t` 加 `timestamp`。用户消息里的 `image` 这一版不进文本块，后面单独做块。`toolCall` 成为 `tool` 块，随后的 `toolResult` 按 `toolCallId` 写回；`system` 跳过。助手 `errorMessage` 不进列，显示在输入框上方。见 [`web-app.md`](web-app.md) 模块 7。
+打开会话：`SessionContext.messages`（热会话已含还没落盘的那条）→ `historyToMessages`（Worker，失败则主线程）→ `runtime.replace`。若客户端还留着最近一次助手 `message_update`，且 history 里没有这条，`replace` 之后先补上，再 `apply` 实时事件。放行后目录仍是 running、runtime 却是 idle 时调用 `resumeLive`：末尾没结果的块重新打开，已有结果的工具保持结束，`note` 保持结束。正文或思考增量带了截至目前的全文时，缺块也按全文建出来。消息有字符串 `id` 用它，否则用 `t` 加 `timestamp`。用户消息里的 `image` 这一版不进文本块，后面单独做块。`toolCall` 成为 `tool` 块，随后的 `toolResult` 按 `toolCallId` 写回；`system` 跳过。助手 `errorMessage` 收成该条末尾的 `note`，画在这一轮下面，灰色一行，不进「规划探索」。输入框上方的弹层只跟当场的实时事件走，打开历史不再恢复。见 [`web-app.md`](web-app.md) 模块 7。
 
 实时：`AgentSessionEvent` → [`adaptAgentSession.ts`](../app/web/src/conversation/adaptAgentSession.ts) → `BlockFeedEvent` → `runtime.apply`。`agent_end` 不把这一轮收成结束，要等 `agent_settled`。
 
@@ -207,6 +207,6 @@ AgentSessionEvent → adaptAgentSession → BlockFeedEvent → runtime.apply
 
 - 虚拟列表
 - 复制 / 重试按钮（分组已在 snapshot 里）
-- 命令审批、文件回滚。（按工具名定制渲染已开始做，见上文「工具专属渲染」）用户消息和工具结果里的图片这一版不进文本，后面单独做块。助手错误不进对话列，显示在输入框上的 `AssistantErrorNotice`
+- 命令审批、文件回滚。（按工具名定制渲染已开始做，见上文「工具专属渲染」）用户消息和工具结果里的图片这一版不进文本，后面单独做块。助手 `errorMessage` 在对话列里是灰色 `note`；`AssistantErrorNotice` 只提示当场这一次，不从历史恢复
 - 把 `revealPhase` 接回 runtime
 - 把 `src/conversation/` 数据层并进 `components/conversation/`（与 UI 分目录；职责见上文分层）

@@ -69,6 +69,11 @@ function one(message: unknown, id: string): CompletedMessage | null {
 	}
 	if (item.role === 'assistant') {
 		const parts = assistantParts(item.content)
+		const error = item.errorMessage
+		if (typeof error === 'string' && error !== '') {
+			const content = item.content
+			parts.push({ type: 'note', text: error, contentIndex: Array.isArray(content) ? content.length : 0 })
+		}
 		if (parts.length === 0) return null
 		return { role: 'assistant', id, parts }
 	}
@@ -92,17 +97,6 @@ function attachResult(
 	part.isError = isError
 	if (details !== undefined) part.details = details
 	else delete part.details
-}
-
-/** 最后一条助手消息的 errorMessage。后面有一条没有错误的助手消息时为空。不写进正文。 */
-export function historyAssistantError(input: readonly unknown[]): string | null {
-	for (let index = input.length - 1; index >= 0; index -= 1) {
-		const item = record(input[index])
-		if (!item || item.role !== 'assistant') continue
-		if (typeof item.errorMessage === 'string' && item.errorMessage !== '') return item.errorMessage
-		return null
-	}
-	return null
 }
 
 /** 把 history 的 messages 收成 runtime.replace 能用的已完成消息。有 id 或 timestamp 时用它，否则用输入下标。 */

@@ -6,7 +6,6 @@ import { abortSession, createSession, getSessionHistory, listSessions, promptSes
 import type { SessionRecord } from '../api/sessions/types'
 import { parseSessionEvent, subscribeSessionEvents } from '../api/sse'
 import { getDefaultWorkspace } from '../api/workspace'
-import { historyAssistantError } from '../conversation/historyMessages'
 import { projectAgentEvent, type LiveFrame } from '../session/projectEvent'
 import { createBlockRuntime, isRunBusy } from '../conversation'
 import { translateHistory } from '../conversation/translateHistory'
@@ -229,7 +228,6 @@ export function ChatLab() {
 			const messages = await translateHistory(history.messages, ticketNo, () => ticket.current)
 			if (!messages) return
 			runtime.replace(messages)
-			setAssistantError(historyAssistantError(history.messages))
 			const rest = queue.current.splice(0)
 			phase.current = 'ready'
 			for (const frame of [...preload, ...rest]) applyFrame(frame)

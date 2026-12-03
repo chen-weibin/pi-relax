@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import classNames from 'classnames'
 import { motion } from 'motion/react'
 import { StickToBottom, useStickToBottomContext } from 'use-stick-to-bottom'
-import { historyAssistantError, historyToMessages } from '../../conversation/historyMessages'
+import { historyToMessages } from '../../conversation/historyMessages'
 import { translateHistory } from '../../conversation/translateHistory'
 import { createBlockRuntime, isRunBusy, type ConversationSnapshot } from '../../conversation'
 import { deleteSessionQueueItem } from '../../api/sessions'
@@ -192,6 +192,13 @@ export function Conversation({ className }: Props) {
 								done: true,
 							})
 						}
+					} else if (part.type === 'note') {
+						runtime.apply({
+							type: 'note',
+							messageId: assistant.id,
+							contentIndex: part.contentIndex,
+							text: part.text,
+						})
 					} else {
 						runtime.apply({
 							type: 'text_end',
@@ -202,7 +209,6 @@ export function Conversation({ className }: Props) {
 					}
 				}
 			}
-			setAssistantError(historyAssistantError(history.messages))
 			releaseOpenSession(generation)
 			const openId = transport.openSessionId
 			if (openId && catalogRunning(openId) && !isRunBusy(runtime.getSnapshot().runPhase)) runtime.resumeLive()

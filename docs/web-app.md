@@ -137,7 +137,7 @@ Store 继续按字段切片订阅。做法见 [web.md § 选择器约定](web.md
 
 此块不做：流式节流、结构共享改造。
 
-当前实现：`historyToMessages` 把 `SessionContext.messages` 收成 `CompletedMessage[]`，`Conversation` 在历史 `ready` 后 `replace` 一次，再放行这条会话的实时事件。目录仍是 running 而 `runPhase` 还是 idle 时 `resumeLive`。有字符串 `id` 用它，否则用 `t` 加 `timestamp`，都没有才用 `m` 加输入下标。user 的字符串和 `text` 拼成一段；`image` 这一版不进文本块，后面单独做。assistant 保留 `thinking`、`text` 和 `toolCall`，`contentIndex` 用内容数组里的原下标；`toolResult` 按 `toolCallId` 写回那次调用。`errorMessage` 不进正文，显示在输入框上方。`system` 跳过。工具和探索组见模块 7。Worker 在 `conversation/history.worker.ts`，建不起来或译失败就在主线程跑同一函数。代际对不上的结果丢掉。`loading` 清空列，并在列内左右居中显示「加载中...」，`error` 显示「历史加载失败」，草稿和未选中是空列。对话区 mock 已删除。
+当前实现：`historyToMessages` 把 `SessionContext.messages` 收成 `CompletedMessage[]`，`Conversation` 在历史 `ready` 后 `replace` 一次，再放行这条会话的实时事件。目录仍是 running 而 `runPhase` 还是 idle 时 `resumeLive`。有字符串 `id` 用它，否则用 `t` 加 `timestamp`，都没有才用 `m` 加输入下标。user 的字符串和 `text` 拼成一段；`image` 这一版不进文本块，后面单独做。assistant 保留 `thinking`、`text` 和 `toolCall`，`contentIndex` 用内容数组里的原下标；`toolResult` 按 `toolCallId` 写回那次调用。`errorMessage` 收成该条末尾的 `note`，不从历史恢复输入框上方的弹层。`system` 跳过。工具和探索组见模块 7。Worker 在 `conversation/history.worker.ts`，建不起来或译失败就在主线程跑同一函数。代际对不上的结果丢掉。`loading` 清空列，并在列内左右居中显示「加载中...」，`error` 显示「历史加载失败」，草稿和未选中是空列。对话区 mock 已删除。
 
 ### 4. 发送与中止
 
@@ -173,8 +173,8 @@ Store 继续按字段切片订阅。做法见 [web.md § 选择器约定](web.md
 
 依赖：模块 4 的 adapter 已经在收 `AgentSessionEvent`。
 
-验收：一次工具调用是一块 `tool`，`data` 是名字、参数、结果和 `isError`，不收成 `{ text: string }`。连续的思考和工具从第一块起收进「探索」，标题固定为「规划探索」；两块及以上且有工具时旁边写个数。下面一行活动表示当前在做什么，还不知道下一步时是「正在规划下一步行动」。结束后活动行消失，只剩一块时不再包「探索」。助手 `errorMessage` 不进对话列，显示在输入框上方。
+验收：一次工具调用是一块 `tool`，`data` 是名字、参数、结果和 `isError`，不收成 `{ text: string }`。连续的思考和工具从第一块起收进「探索」，标题固定为「规划探索」；两块及以上且有工具时旁边写个数。下面一行活动表示当前在做什么，还不知道下一步时是「正在规划下一步行动」。结束后活动行消失，只剩一块时不再包「探索」。助手 `errorMessage` 在该轮下面用灰色一行；输入框上方的弹层只在当场出现，不从历史恢复。
 
 此块不做：命令审批、文件回滚、工具结果里的图片。（按工具名定制展开内容已开始做，见 [`web-conversation.md`](web-conversation.md) 的「工具专属渲染」。）
 
-当前实现：`adaptAgentSession` 把 `toolcall_*` 和 `tool_execution_*` 译成工具事件，`toolResult` 的 `message_end` 再写一次结果。参数还在流、或工具还在跑时块是 `open`，结果落地或 `run_end` 后是 `complete`。还没有 `toolCallId` 时块 key 用内容下标，结束时换成 id，不另起一行。结果更新只换这一块。历史里的 `toolCall` 进 `historyToMessages`，后面的 `toolResult` 按 id 合并；对不上的结果单独一块。助手失败不进 runtime：`assistantErrorFromEvent` 和 `historyAssistantError` 把最新一条助手 `errorMessage` 放到输入框上方，再次发送、换会话，或后面一条助手消息正常结束就清掉。工具自己的 `isError` 留在该工具块里。渲染分组在 `conversation/explore.ts`，外壳规则在 `conversation/exploreChrome.ts`。正式页 `ConversationView` 和 `/chat` 的 `ChatView` 共用 `ExploreGroup` / `ActivityLine`，不从 `chat` 互相引用；试验页的助手正文和思考行仍用自己的 `ChatMarkdown` 和 `feed`，工具行两边共用 `components/conversation/tools/`。输入框上的失败文案是 `components/AssistantErrorNotice.tsx`：浮在锚点上方，宽与锚点相同，背景和边框用 Popover 默认。关闭、点外面或 Esc 清掉这条错误。正式页和 `/chat` 都锚在包住输入框的那一层 DOM 上。`Composer` 不把 ref 交到 DOM，直接拿它当锚点会落到窗口左上角。发送失败仍在输入框下面，不走这块。
+当前实现：`adaptAgentSession` 把 `toolcall_*` 和 `tool_execution_*` 译成工具事件，`toolResult` 的 `message_end` 再写一次结果。参数还在流、或工具还在跑时块是 `open`，结果落地或 `run_end` 后是 `complete`。还没有 `toolCallId` 时块 key 用内容下标，结束时换成 id，不另起一行。结果更新只换这一块。历史里的 `toolCall` 进 `historyToMessages`，后面的 `toolResult` 按 id 合并；对不上的结果单独一块。助手 `errorMessage` 在 `message_end` 收成 `note`，`contentIndex` 用 content 长度，画在该轮下面，`text-sm text-fg-disabled`，比正文浅一档，不进探索组。每条有错误的助手消息各留一行，后面正常结束的助手消息不清掉前面的灰字。`assistantErrorFromEvent` 仍把当场的失败放到输入框上方，再次发送、换会话，或后面一条助手消息正常结束就清掉；打开历史不再恢复这个弹层。`resumeLive` 不把 `note` 重新打开。工具自己的 `isError` 留在该工具块里。渲染分组在 `conversation/explore.ts`，外壳规则在 `conversation/exploreChrome.ts`。正式页 `ConversationView` 和 `/chat` 的 `ChatView` 共用 `ExploreGroup` / `ActivityLine`，不从 `chat` 互相引用；试验页的助手正文和思考行仍用自己的 `ChatMarkdown` 和 `feed`，工具行两边共用 `components/conversation/tools/`，灰字两边各自画。输入框上的失败文案是 `components/AssistantErrorNotice.tsx`：浮在锚点上方，宽与锚点相同，背景和边框用 Popover 默认。关闭、点外面或 Esc 清掉这一次弹层。正式页和 `/chat` 都锚在包住输入框的那一层 DOM 上。`Composer` 不把 ref 交到 DOM，直接拿它当锚点会落到窗口左上角。发送失败仍在输入框下面，不走这块。

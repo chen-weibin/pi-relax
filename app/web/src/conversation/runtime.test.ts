@@ -164,4 +164,26 @@ describe('block runtime', () => {
 		assert.equal(snap.byKey.call?.data.argumentsText, '{\n  "path": "a.ts"\n}')
 		assert.equal(snap.byKey['a:1:tool'], undefined)
 	})
+
+	it('paints an assistant error as a note and leaves it closed', () => {
+		installFrame()
+		const runtime = createBlockRuntime()
+		runtime.replace([
+			{
+				role: 'assistant',
+				id: 'a',
+				parts: [
+					{ type: 'text', text: '停', contentIndex: 0 },
+					{ type: 'note', text: '失败了', contentIndex: 1 },
+				],
+			},
+		])
+		const snap = runtime.getSnapshot()
+		assert.equal(snap.byKey['a:1:note']?.kind, 'note')
+		assert.equal(snap.byKey['a:1:note']?.contentPhase, 'complete')
+		if (snap.byKey['a:1:note']?.kind === 'note') assert.equal(snap.byKey['a:1:note'].data.text, '失败了')
+		runtime.resumeLive()
+		assert.equal(runtime.getSnapshot().byKey['a:1:note']?.contentPhase, 'complete')
+		assert.equal(runtime.getSnapshot().runPhase, 'awaiting')
+	})
 })

@@ -77,7 +77,7 @@ function fromUpdate(event: Extract<AgentSessionEvent, { type: 'message_update' }
 	}
 }
 
-/** 当前会话要画的事件。压缩和其它会话级通知先丢掉。助手错误不进块，走输入框上方。 */
+/** 当前会话要画的事件。压缩和其它会话级通知先丢掉。助手错误在消息结束时收成 note。 */
 export function adaptAgentSession(event: AgentSessionEvent): BlockFeedEvent[] {
 	if (event.type === 'agent_start') return [{ type: 'run_start' }]
 	if (event.type === 'agent_settled') return [{ type: 'run_end' }]
@@ -127,6 +127,19 @@ export function adaptAgentSession(event: AgentSessionEvent): BlockFeedEvent[] {
 				isError: event.isError,
 				done: true,
 				...(details !== undefined ? { details } : {}),
+			},
+		]
+	}
+	if (event.type === 'message_end' && event.message.role === 'assistant') {
+		const error = event.message.errorMessage
+		if (typeof error !== 'string' || error === '') return []
+		const content = event.message.content
+		return [
+			{
+				type: 'note',
+				messageId: messageKey(event.message, 'live'),
+				contentIndex: Array.isArray(content) ? content.length : 0,
+				text: error,
 			},
 		]
 	}

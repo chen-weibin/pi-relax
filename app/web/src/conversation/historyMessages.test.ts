@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { historyAssistantError, historyToMessages } from './historyMessages.ts'
+import { historyToMessages } from './historyMessages.ts'
 
 describe('history messages', () => {
 	it('keeps user text, thinking, and assistant text', () => {
@@ -84,7 +84,7 @@ describe('history messages', () => {
 		])
 	})
 
-	it('attaches a tool result onto the call and leaves errorMessage out of the text', () => {
+	it('attaches a tool result onto the call and keeps the error as a note', () => {
 		const messages = historyToMessages([
 			{
 				role: 'assistant',
@@ -108,6 +108,7 @@ describe('history messages', () => {
 						resultText: 'a.ts',
 						isError: true,
 					},
+					{ type: 'note', text: '失败了', contentIndex: 1 },
 				],
 			},
 			{ role: 'assistant', id: 'm2', parts: [{ type: 'text', text: '有正文', contentIndex: 0 }] },
@@ -136,14 +137,19 @@ describe('history messages', () => {
 			isError: false,
 			details: { patch: '--- a\n+++ b\n' },
 		})
-		assert.equal(
-			historyAssistantError([
+		assert.deepEqual(
+			historyToMessages([
 				{ role: 'assistant', content: [], errorMessage: '失败了' },
 				{ role: 'assistant', content: [{ type: 'text', text: '有正文' }] },
 			]),
-			null,
+			[
+				{ role: 'assistant', id: 'm0', parts: [{ type: 'note', text: '失败了', contentIndex: 0 }] },
+				{ role: 'assistant', id: 'm1', parts: [{ type: 'text', text: '有正文', contentIndex: 0 }] },
+			],
 		)
-		assert.equal(historyAssistantError([{ role: 'assistant', content: [], errorMessage: '失败了' }]), '失败了')
+		assert.deepEqual(historyToMessages([{ role: 'assistant', content: [], errorMessage: '失败了' }]), [
+			{ role: 'assistant', id: 'm0', parts: [{ type: 'note', text: '失败了', contentIndex: 0 }] },
+		])
 	})
 
 	it('prefers a string id, then the timestamp', () => {

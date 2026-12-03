@@ -101,4 +101,24 @@ describe('adapt agent session', () => {
 		assert.deepEqual(adaptAgentSession({ type: 'agent_end', messages: [], willRetry: false }), [])
 		assert.deepEqual(adaptAgentSession({ type: 'compaction_start', reason: 'manual' } as AgentSessionEvent), [])
 	})
+
+	it('maps an assistant error onto a note when the message ends', () => {
+		const failed = adaptAgentSession({
+			type: 'message_end',
+			message: {
+				role: 'assistant',
+				timestamp: 5,
+				content: [{ type: 'text', text: '停' }],
+				errorMessage: 'This operation was aborted',
+			},
+		} as AgentSessionEvent)
+		assert.deepEqual(failed, [
+			{ type: 'note', messageId: 't5', contentIndex: 1, text: 'This operation was aborted' },
+		])
+		const clean = adaptAgentSession({
+			type: 'message_end',
+			message: { role: 'assistant', timestamp: 5, content: [], errorMessage: '' },
+		} as AgentSessionEvent)
+		assert.deepEqual(clean, [])
+	})
 })

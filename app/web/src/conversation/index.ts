@@ -15,6 +15,8 @@ export type {
 	MessageSnapshot,
 	Publication,
 	RunPhase,
+	NoteBlock,
+	NoteData,
 	TextBlock,
 	TextData,
 	ThinkingBlock,

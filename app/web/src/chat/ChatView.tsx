@@ -73,6 +73,7 @@ const BlockRow = memo(function BlockRow({
 	if (block.kind === 'user-text') return <UserRow block={block} />
 	if (block.kind === 'thinking') return <ThinkingRow block={block} feed={feed} expandTick={expandTick} />
 	if (block.kind === 'text') return <AssistantRow block={block} feed={feed} />
+	if (block.kind === 'note') return <p className="text-sm text-fg-disabled">{block.data.text}</p>
 	return <ToolRow block={block} expandTick={expandTick} />
 })
 

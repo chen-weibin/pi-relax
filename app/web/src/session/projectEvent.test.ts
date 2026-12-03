@@ -18,7 +18,7 @@ describe('project agent event', () => {
 			null,
 			true,
 		)
-		assert.deepEqual(failed.blocks, [])
+		assert.deepEqual(failed.blocks, [{ type: 'note', messageId: 't5', contentIndex: 0, text: '失败' }])
 		assert.equal(failed.assistantError, '失败')
 		assert.equal(failed.catalog.patch, null)
 

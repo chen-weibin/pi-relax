@@ -2449,7 +2449,7 @@ const loadOptions = async ({ query, offset, limit }: Params): Promise<Result<V>>
 **何时不用**:
 
 - 需要用户确认 → [`Dialog`](#dialog)
-- 错误要一直挂在某条消息上 → [`AssistantErrorNotice`](../app/web/src/components/AssistantErrorNotice.tsx) 那类就地提示
+- 错误要一直留在某一轮下面 → 对话里的 `note`（灰色一行）。[`AssistantErrorNotice`](../app/web/src/components/AssistantErrorNotice.tsx) 只提示刚发生的这一次，关掉后不再从历史弹回来
 - 表单字段旁的错误 → 输入框自己的 `hint`
 
 **API**:

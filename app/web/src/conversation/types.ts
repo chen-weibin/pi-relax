@@ -7,11 +7,12 @@ export type RunPhase = 'idle' | 'running' | 'awaiting' | 'complete' | 'error'
  * Known block kinds. Add members here when introducing tool / image / error UI.
  * Renderer registry and BlockSnapshot must stay in sync with this union.
  */
-export type BlockKind = 'user-text' | 'thinking' | 'text' | 'tool'
+export type BlockKind = 'user-text' | 'thinking' | 'text' | 'tool' | 'note'
 
 export type UserTextData = { text: string }
 export type ThinkingData = { text: string }
 export type TextData = { text: string }
+export type NoteData = { text: string }
 export type ToolData = {
 	name: string
 	argumentsText: string
@@ -47,12 +48,17 @@ export type ToolBlock = BlockBase & {
 	data: ToolData
 }
 
+export type NoteBlock = BlockBase & {
+	kind: 'note'
+	data: NoteData
+}
+
 /**
  * Discriminated on `kind`. v1 members all carry text, but data is per-kind so
  * later tool/image/error blocks can use incompatible shapes without widening
  * every renderer to `{ text: string }`.
  */
-export type BlockSnapshot = UserTextBlock | ThinkingBlock | TextBlock | ToolBlock
+export type BlockSnapshot = UserTextBlock | ThinkingBlock | TextBlock | ToolBlock | NoteBlock
 
 export type MessageRole = 'user' | 'assistant'
 
@@ -87,6 +93,12 @@ export type CompletedPart =
 			resultText: string
 			isError: boolean
 			details?: unknown
+	  }
+	| {
+			type: 'note'
+			text: string
+			/** 用 content 长度，不占用正文或工具的下标。 */
+			contentIndex: number
 	  }
 
 export type CompletedMessage =
@@ -132,6 +144,7 @@ export type BlockFeedEvent =
 			done: boolean
 			details?: unknown
 	  }
+	| { type: 'note'; messageId: string; contentIndex: number; text: string }
 
 export type Publication = 'immediate' | 'animation-frame'
 

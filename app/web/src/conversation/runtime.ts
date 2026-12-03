@@ -7,6 +7,7 @@ import type {
 	Publication,
 	RunPhase,
 	CompletedPart,
+	NoteBlock,
 	TextBlock,
 	ThinkingBlock,
 	ToolBlock,
@@ -24,7 +25,7 @@ const EMPTY_SNAPSHOT: ConversationSnapshot = {
 	runPhase: 'idle',
 }
 
-function blockKey(messageId: string, contentIndex: number, kind: 'thinking' | 'text'): string {
+function blockKey(messageId: string, contentIndex: number, kind: 'thinking' | 'text' | 'note'): string {
 	return `${messageId}:${contentIndex}:${kind}`
 }
 
@@ -61,6 +62,7 @@ function publicationOf(event: BlockFeedEvent): Publication {
 		case 'tool_start':
 		case 'tool_end':
 		case 'tool_run':
+		case 'note':
 			return 'immediate'
 		default: {
 			const _exhaustive: never = event
@@ -87,6 +89,8 @@ function sameBlock(prev: BlockSnapshot, next: BlockSnapshot): boolean {
 				prev.data.isError === next.data.isError &&
 				sameToolDetails(prev.data.details, next.data.details)
 			)
+		case 'note':
+			return prev.kind === 'note' && prev.data.text === next.data.text
 		default: {
 			const _exhaustive: never = next
 			return _exhaustive
@@ -131,6 +135,8 @@ function textOf(block: BlockSnapshot | undefined): string {
 			return block.data.text
 		case 'tool':
 			return ''
+		case 'note':
+			return block.data.text
 		default: {
 			const _exhaustive: never = block
 			return _exhaustive
@@ -169,6 +175,10 @@ export function settledPartEvents(messageId: string, parts: readonly CompletedPa
 					...(part.details !== undefined ? { details: part.details } : {}),
 				})
 			}
+			continue
+		}
+		if (part.type === 'note') {
+			events.push({ type: 'note', messageId, contentIndex: part.contentIndex, text: part.text })
 			continue
 		}
 		events.push(
@@ -455,6 +465,18 @@ export function createBlockRuntime(): BlockRuntime {
 				else if (runPhase === 'running' || runPhase === 'awaiting') runPhase = 'awaiting'
 				return
 			}
+			case 'note': {
+				const block: NoteBlock = {
+					key: blockKey(event.messageId, event.contentIndex, 'note'),
+					kind: 'note',
+					data: { text: event.text },
+					contentPhase: 'complete',
+					messageId: event.messageId,
+				}
+				upsert(block)
+				if (runPhase === 'running' || runPhase === 'awaiting') runPhase = 'awaiting'
+				return
+			}
 			default: {
 				const _unknown: never = event
 				void _unknown
@@ -515,7 +537,7 @@ export function createBlockRuntime(): BlockRuntime {
 		resumeLive() {
 			resetTouch()
 			const block = blocks.get(order[order.length - 1] ?? '')
-			if (!block || block.kind === 'user-text') {
+			if (!block || block.kind === 'user-text' || block.kind === 'note') {
 				runPhase = 'awaiting'
 				emit()
 				return
