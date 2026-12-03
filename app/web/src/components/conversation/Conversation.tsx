@@ -78,7 +78,8 @@ export function Conversation({ className }: Props) {
 	const [sendSpring, setSendSpring] = useState(false)
 	const addedUser = lastMessage?.role === 'user' && messageCount === messageCountRef.current + 1
 	const [docked, setDocked] = useState(false)
-	const shouldDock = hasMessages || (transport.phase === 'loading' && docked)
+	const painting = notice === 'loading' || transport.phase === 'loading'
+	const shouldDock = hasMessages || (painting && docked)
 	if (shouldDock !== docked) setDocked(shouldDock)
 
 	useEffect(() => {
@@ -325,7 +326,7 @@ function ConversationChrome({
 					</StickToBottom.Content>
 					<span
 						aria-hidden
-						className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-20 bg-[linear-gradient(to_bottom,transparent_0%,var(--app)_100%)]"
+						className="pointer-events-none absolute right-2 bottom-0 left-2 z-10 h-20 bg-[linear-gradient(to_bottom,transparent_0%,var(--app)_100%)]"
 					/>
 				</div>
 			) : (
@@ -352,6 +353,7 @@ function ConversationChrome({
 						accessory={accessory}
 						notice={sendNotice}
 						placeholder="发送消息…"
+						minLines={docked ? 1 : 2}
 						onSubmit={async (text) => {
 							void scrollToBottom('instant')
 							await onSubmit(text)

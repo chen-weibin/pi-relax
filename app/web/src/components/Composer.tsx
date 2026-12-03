@@ -19,6 +19,8 @@ export type ComposerProps = {
 	onSendNow?: (id: string) => void
 	onRemove?: (id: string) => void
 	accessory?: ReactNode
+	/** 空态居中两行；贴底一行。 */
+	minLines?: 1 | 2
 	className?: string
 }
 
@@ -33,6 +35,7 @@ export function Composer({
 	onSendNow,
 	onRemove,
 	accessory,
+	minLines = 1,
 	className,
 }: ComposerProps) {
 	const editorRef = useRef<EditorHandle>(null)
@@ -132,6 +135,7 @@ export function Composer({
 			>
 				<Editor
 					ref={editorRef}
+					className={minLines === 2 ? 'pm-min-2' : undefined}
 					placeholder={placeholder}
 					disabled={disabled}
 					onChange={(text) => setCanSend(text.trim().length > 0)}

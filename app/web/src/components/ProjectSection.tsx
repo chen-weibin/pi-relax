@@ -158,7 +158,7 @@ export function ProjectSection({ className }: ProjectSectionProps) {
 									onToggle={() => toggleProject(row.id, row.cwd)}
 									onAddSession={() => handleAddSession(row.cwd)}
 									{...(row.id === 'default' ? {} : { onRemove: () => removeProject(row.id) })}
-									sessionNote={projectsCollapsed.includes(row.id) ? null : sessionNote(page, Boolean(draft))}
+									sessionNote={sessionNote(page, Boolean(draft))}
 									{...(hasMore ? { onLoadMoreSessions: () => loadProjectSessions(row.cwd, true) } : {})}
 								/>
 							)

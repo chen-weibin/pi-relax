@@ -233,7 +233,7 @@ document.documentElement.dataset.theme = 'light' // | 'dark'
 
 对话区渲染的分层、数据模型、runtime、滚动/打字机约定、历史替换与实时事件边界,见 [`docs/web-conversation.md`](web-conversation.md)(改对话列表、块类型、贴底滚动、打字机,或接历史 / 实时事件时查阅)。会话列表、发送、全局 SSE、历史回放和前端性能边界见 [`docs/web-app.md`](web-app.md)(接真实会话或改帧通知、Markdown 节流、Worker 时查阅)。打磨消息卡片 / 思考折叠 / Markdown / 打字机观感时也先看 [`web-conversation.md`](web-conversation.md) 的「打磨 UI」节,再改 `ui/` 或 `components/conversation/`。本节只记接入点。
 
-有消息时，消息列与 Composer 共用 `max-w-[800px]` + `px-4`，Composer 贴底。没有可画的消息（未选中、新对话、空历史）时 Composer 在对话区垂直居中，边框盒子用 `min(620px, calc(100% - 2rem))`，宽屏最大 620，更窄时两侧留 1rem。从居中落到贴底（以及反向）用 `motion/react` 的 `layout`，约 0.4s。加载另一条会话时保持加载前的位置，避免空列把输入框弹回中间。列贴底用 [`use-stick-to-bottom`](https://www.npmjs.com/package/use-stick-to-bottom)（`StickToBottom`。打开历史和流式增高是 `instant`；新的一条用户消息用弹簧滚上去，见 [`web-conversation.md`](web-conversation.md) 的「滚动与流式出现」）。Streamdown `animated` 只管文字出现，不管列表滚动；代码块内部滚动仍由 `isAnimating` + MarkdownView 外壳 max-height 处理。数据层在 [`src/conversation/`](../app/web/src/conversation/)(类型 + runtime,不是 UI);组装与渲染在 [`components/conversation/`](../app/web/src/components/conversation/)。选中会话后正文来自 history，见 [`web-app.md`](web-app.md) 模块 3。
+有消息时，消息列与 Composer 共用 `max-w-[800px]` + `px-4`，Composer 贴底，文本区最小高度一行。没有可画的消息（未选中、新对话、空历史）时 Composer 在对话区垂直居中，文本区最小高度两行（45px，挂载节点 `pm-min-2`），边框盒子用 `min(620px, calc(100% - 2rem))`，宽屏最大 620，更窄时两侧留 1rem。从居中落到贴底（以及反向）用 `motion/react` 的 `layout`，约 0.4s。加载另一条会话时，`phase === 'loading'` 以及历史已经 `ready`、Worker 还没 `replace` 之前，只要切换前是贴底就保持贴底；译完仍是空列、失败或回到草稿，再回到居中。列贴底用 [`use-stick-to-bottom`](https://www.npmjs.com/package/use-stick-to-bottom)（`StickToBottom`。打开历史和流式增高是 `instant`；新的一条用户消息用弹簧滚上去，见 [`web-conversation.md`](web-conversation.md) 的「滚动与流式出现」）。Streamdown `animated` 只管文字出现，不管列表滚动；代码块内部滚动仍由 `isAnimating` + MarkdownView 外壳 max-height 处理。数据层在 [`src/conversation/`](../app/web/src/conversation/)(类型 + runtime,不是 UI);组装与渲染在 [`components/conversation/`](../app/web/src/components/conversation/)。选中会话后正文来自 history，见 [`web-app.md`](web-app.md) 模块 3。
 
 思考块(历史与流式同一套):默认收起,随时可展开/收起;箭头用 `DisclosureRow` 的 `chevron="hover"`(收起时只有悬停才显示,展开后常显,再收起且指针不在行上时立刻消失);流式时标题走 `ShinyText` 扫光(`blinking`);展开后正文用 `MarkdownView` 的 `markdown-view--dim`(`--fg-disabled` 混 28% `--fg-3`,比纯禁用色略亮,仍暗于标题),`mode='streaming'` 让未闭合语法被自动修补。`isAnimating={open && streaming}` 跟原打字机 `playing` 语义对齐。这三个组件的「何时用 / 何时不用 / 视觉细节」分别在 [`docs/ui.md` 对应小节](ui.md)。连续的思考和工具收成「探索」,当前在做什么用活动行;助手失败浮在输入框上。分组和活动行见 [`web-conversation.md`](web-conversation.md),接入见 [`web-app.md`](web-app.md) 模块 7。
 
@@ -445,7 +445,7 @@ ProjectSection
     ├── folder / chevron    (folder 14×14 默认;hover 时切 chevron 10×10,展开时 rotate-90)
     ├── name
     ├── hover-only + 按钮    (10×10 plus,absolute right-2.5,与 session 时间右边缘对齐)
-    └── SessionItem[]       展开后才渲染,无动画
+    └── SessionItem[]       展开/收起走 Expandable；空列表说明同样留在里面
 ```
 
 **视觉规格**(对齐 `docs/design-system.md`):
@@ -471,7 +471,7 @@ ProjectSection
 
 - **section 整体折叠**:点 header 中的「项目 + chevron」整块(hover 时 chevron 显形),`sectionExpanded` 切换;折叠走外层 `<Expandable duration={200}>` 高度过渡(`grid-template-rows: 0fr ↔ 1fr`,200ms `ease-out`),项目列表常驻以保证动画可播。
 - **header 右侧 IconButton**(filter / add-folder):用 `IconButton` 默认 size(等同 `UserBar` 设置按钮),点击各自 handler;不影响 header toggle。过滤仍是空函数。添加工作目录用 [`Modal`](ui.md#modal) 打开居中输入框,标题「添加工作目录」,输入框透明底并可清空,确认是「确定」。用户粘贴绝对路径后登记;取消、Esc 或点遮罩关闭,不登记。
-- **项目展开/收起**:点项目行 toggle。没有收起记录默认展开;收起的 id 记在 `useLocalStore` 的 `projectsCollapsed` 并写入 `relax`。展开/收起走 `<Expandable duration={200}>` 高度过渡(`grid-template-rows: 0fr ↔ 1fr`,200ms `ease-out`),`SessionItem` 列表常驻以保证动画可播。只有展开的项目才拉会话。
+- **项目展开/收起**:点项目行 toggle。没有收起记录默认展开;收起的 id 记在 `useLocalStore` 的 `projectsCollapsed` 并写入 `relax`。展开/收起走 `<Expandable duration={200}>` 高度过渡(`grid-template-rows: 0fr ↔ 1fr`,200ms `ease-out`)。`SessionItem` 和空列表说明（没有会话 / 加载中 / 错误）都留在里面，收起时不卸掉，高度才能从内容收到 0。只有展开的项目才拉会话。
 - **新对话**:侧栏「新对话」和项目行 `+` 都在目标项目会话列最前放一条内存草稿,标题「新对话」,状态点 `normal`(`--fg-disabled`)。每个项目最多一条。选中它不拉历史。打开草稿时展开对应项目,并展开整块项目列表。
 - **项目 icon 切换**:默认显示 folder(展开=open,收起=closed),hover 时切到 chevron(展开=rotate-90 朝下,收起=朝右)。folder 在 14×14 槽内,chevron 缩到 10×10 居中,通过 `group` + `group-hover/row:hidden` / `group-hover/row:flex` 切换,两种 icon 绝对定位重叠占同 14×14 槽,布局不抖。
 - **项目 + 按钮**:`opacity-0 group-hover/row:opacity-100`,加 `pointer-events-none` → `group-hover/row:pointer-events-auto` 让 hover 区域可点击,不在 hover 时穿透。`absolute right-2.5 top-1/2 -translate-y-1/2` 居中,IconButton box 右边缘与 session 时间文字右边缘对齐。

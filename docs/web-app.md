@@ -137,7 +137,7 @@ Store 继续按字段切片订阅。做法见 [web.md § 选择器约定](web.md
 
 此块不做：流式节流、结构共享改造。
 
-当前实现：`historyToMessages` 把 `SessionContext.messages` 收成 `CompletedMessage[]`，`Conversation` 在历史 `ready` 后 `replace` 一次，再放行这条会话的实时事件。目录仍是 running 而 `runPhase` 还是 idle 时 `resumeLive`。有字符串 `id` 用它，否则用 `t` 加 `timestamp`，都没有才用 `m` 加输入下标。user 的字符串和 `text` 拼成一段；`image` 这一版不进文本块，后面单独做。assistant 保留 `thinking`、`text` 和 `toolCall`，`contentIndex` 用内容数组里的原下标；`toolResult` 按 `toolCallId` 写回那次调用。`errorMessage` 收成该条末尾的 `note`，不从历史恢复输入框上方的弹层。`system` 跳过。工具和探索组见模块 7。Worker 在 `conversation/history.worker.ts`，建不起来或译失败就在主线程跑同一函数。代际对不上的结果丢掉。`loading` 清空列，并在列内左右居中显示「加载中...」，`error` 显示「历史加载失败」，草稿和未选中是空列。对话区 mock 已删除。
+当前实现：`historyToMessages` 把 `SessionContext.messages` 收成 `CompletedMessage[]`，`Conversation` 在历史 `ready` 后 `replace` 一次，再放行这条会话的实时事件。目录仍是 running 而 `runPhase` 还是 idle 时 `resumeLive`。有字符串 `id` 用它，否则用 `t` 加 `timestamp`，都没有才用 `m` 加输入下标。user 的字符串和 `text` 拼成一段；`image` 这一版不进文本块，后面单独做。assistant 保留 `thinking`、`text` 和 `toolCall`，`contentIndex` 用内容数组里的原下标；`toolResult` 按 `toolCallId` 写回那次调用。`errorMessage` 收成该条末尾的 `note`，不从历史恢复输入框上方的弹层。`system` 跳过。工具和探索组见模块 7。Worker 在 `conversation/history.worker.ts`，建不起来或译失败就在主线程跑同一函数。代际对不上的结果丢掉。`loading` 清空列。贴底时「加载中...」在消息列顶部左右居中；`ready` 之后、`replace` 之前仍是加载，这段若切换前输入框贴底则继续贴底。`error` 显示「历史加载失败」，草稿和未选中是空列。对话区 mock 已删除。
 
 ### 4. 发送与中止
 

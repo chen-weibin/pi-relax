@@ -1,4 +1,5 @@
-/* ProseMirror editor chrome — 1 line min, 10 lines max, then scroll. */
+/* ProseMirror editor chrome — 1 line min, 10 lines max, then scroll.
+   .pm-min-2 on the mount raises the floor to 2 lines (empty centered composer). */
 .pm-editor {
 	min-height: 22.5px;
 	max-height: 225px;
@@ -29,6 +30,10 @@
 
 .pm-editor::-webkit-scrollbar-thumb:hover {
 	background: color-mix(in srgb, var(--border-hover), var(--fg) 12%);
+}
+
+.pm-min-2 .pm-editor {
+	min-height: 45px;
 }
 
 .pm-editor p {

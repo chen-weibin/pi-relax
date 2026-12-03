@@ -1163,7 +1163,7 @@
 
 - Schema:`doc → paragraph+ → text*`(自写,不用 `prosemirror-schema-basic`)
 - Keymap:spread `baseKeymap`,把原 `Enter`(换段)挂到 `Shift-Enter`;`Enter` 调 `onSubmit` 并 `return true`
-- 高度:内容盒 `min-height: 22.5px`(1 行 = 15px × 1.5)、`max-height: 225px`(10 行),超出 `overflow-y: auto`;段落 `margin: 0`
+- 高度:内容盒 `min-height: 22.5px`(1 行 = 15px × 1.5)、`max-height: 225px`(10 行),超出 `overflow-y: auto`;段落 `margin: 0`。挂载节点带 `pm-min-2` 时最小高度 45px(两行);对话空态居中用这个,见 [`docs/web.md`](web.md) 的 Conversation
 - 字号:15px(仅编辑器内容盒,不改全局 `text-base`)
 - 滚动条:溢出后 thumb 常显(色 `--border-hover`),不依赖 hover 才显形;未溢出不占位
 - 非受控:mount 时建 `EditorView`,不每 render 重建;提交后是否清空由调用方 `ref.clear()`
