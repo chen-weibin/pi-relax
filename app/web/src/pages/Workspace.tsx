@@ -11,6 +11,10 @@ import { useShallow } from 'zustand/react/shallow'
 import { startSessionTransport } from '../session'
 import { useCommonStore } from '../store'
 
+/** 左侧导航栏能否拖拽改宽度。false 时锁在 SIDEBAR_WIDTH。 */
+const SIDEBAR_RESIZABLE = false
+const SIDEBAR_WIDTH = 250
+
 const OUTER_ID = 'app-shell'
 const INNER_ID = 'main-area'
 const OUTER_PANELS = ['sidebar', 'main']
@@ -40,15 +44,22 @@ export function Workspace() {
 		<div className="flex h-screen w-screen bg-app text-fg">
 			<ResizablePanelGroup
 				className="h-full w-full"
-				defaultLayout={outerLayout.defaultLayout}
-				onLayoutChanged={outerLayout.onLayoutChanged}
+				disabled={!SIDEBAR_RESIZABLE}
+				defaultLayout={SIDEBAR_RESIZABLE ? outerLayout.defaultLayout : undefined}
+				onLayoutChanged={SIDEBAR_RESIZABLE ? outerLayout.onLayoutChanged : undefined}
 			>
 				{sidebarOpen && (
 					<>
-						<ResizablePanel id="sidebar" groupResizeBehavior="preserve-pixel-size" defaultSize={250} minSize={200} maxSize={400}>
+						<ResizablePanel
+							id="sidebar"
+							groupResizeBehavior="preserve-pixel-size"
+							defaultSize={SIDEBAR_WIDTH}
+							minSize={SIDEBAR_RESIZABLE ? 200 : SIDEBAR_WIDTH}
+							maxSize={SIDEBAR_RESIZABLE ? 400 : SIDEBAR_WIDTH}
+						>
 							<Sidebar />
 						</ResizablePanel>
-						<ResizableHandle />
+						{SIDEBAR_RESIZABLE && <ResizableHandle />}
 					</>
 				)}
 

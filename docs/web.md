@@ -343,7 +343,7 @@ src/
 
 | 区 | `defaultSize` | `minSize` | `maxSize` | `groupResizeBehavior` | 所在 Group |
 |---|---|---|---|---|---|
-| Sidebar | `250`px | 200px | 400px | `preserve-pixel-size` | 外层 |
+| Sidebar | `250`px | `250`px（`SIDEBAR_RESIZABLE` 为 true 时 200px） | `250`px（为 true 时 400px） | `preserve-pixel-size` | 外层 |
 | main | 剩余空间 | 630px(= 320 + 300 + 分隔条) | — | (默认) | 外层 |
 | content(MainContainer) | 剩余空间(无 `defaultSize`) | 320px | — | (默认) | 内层 |
 | Extension | `540`px | 300px | — | `preserve-pixel-size` | 内层 |
@@ -354,14 +354,14 @@ src/
 - `content` Panel 不写 `defaultSize`,library 自动把内层剩余空间全部分给它 — 主展示区总是尽可能宽。
 - `Extension` 用绝对值 `540`px + `preserve-pixel-size`,外层 Group 整体宽度变化时,先保住 Extension 的像素宽度,多出的空间让给其他可伸缩面板。适合"右侧固定宽度"的场景。
 - `main` 的 `minSize={630}` 保证内层 content(320) + ext(300) + 分隔条不会把空间压到不可用。
-- `Sidebar` 用 `preserve-pixel-size`:窗口缩放时先保住左侧像素宽度,多出或少掉的空间让给右侧 `main`。拖分隔条仍可在 200–400px 之间改宽度;窗口缩到 `main` 的 `minSize` 顶住后,侧边栏才会被迫变窄。
-- `Sidebar` 的 `maxSize={400}` 防止拖太宽挤掉主展示区。
+- `Sidebar` 用 `preserve-pixel-size`:窗口缩放时先保住左侧像素宽度,多出或少掉的空间让给右侧 `main`。窗口缩到 `main` 的 `minSize` 顶住后,侧边栏才会被迫变窄。
+- 拖拽由 [`Workspace.tsx`](../app/web/src/pages/Workspace.tsx) 顶部的 `SIDEBAR_RESIZABLE` 控制,当前是 `false`:宽度锁在 `SIDEBAR_WIDTH`(250px),不渲染分隔条,外层 Group `disabled`,库不会在侧栏边缘挂拖拽热区,悬停不再出现 `col-resize`。外层 `app-shell` 不读不写已存宽度。侧栏自带 `border-r`。改成 `true` 后可在 200–400px 之间拖,并恢复外层宽度持久化;`maxSize={400}` 防止拖太宽挤掉主展示区。
 
 ### 收起/展开
 
 `{ sidebarOpen: boolean; extensionOpen: boolean }` 状态由 common store 持有(`src/store/common.ts`)。`sidebarOpen` 不持久化，每次启动默认展开。`extensionOpen` 是当前这一份的开关：选中对话后跟那条的终端快照走，还没选中时默认收起。`pages/Workspace.tsx` 切片订阅这两个字段,值翻转时整棵子树重新渲染并决定 Panel 是否挂载。
 
-收起 = 整 Panel 从所属 Group 中移除(`{sidebarOpen && <Panel/>}` 模式),不是 `collapsedSize:0`。这样展开时回到原记录的宽度。
+收起 = 整 Panel 从所属 Group 中移除(`{sidebarOpen && <Panel/>}` 模式),不是 `collapsedSize:0`。`SIDEBAR_RESIZABLE` 为 true 时,展开回到原记录的宽度;为 false 时展开回到 `SIDEBAR_WIDTH`。
 
 右侧 Extension **内容**(欢迎页、壳层 tab、files/terminal 插件)见 [`docs/web-extension.md`](web-extension.md)。关到最后一个 tab 时默认也会 `setExtensionOpen(false)`(策略可替换)。
 
@@ -395,7 +395,7 @@ src/
 
 - 没有 key、JSON 坏了、`version` 不是 1、或 `localStorage` 不可用：空 layout、空收起名单、空终端快照。写失败（配额、隐私模式）忽略，内存里的状态继续用。
 - 旧 key `app-shell:layout:app-shell` 和 `app-shell:layout:main-area` 已废弃。不读、不搬、不删。
-- `usePersistedPanelLayout` 只通过 store 读写宽度。外层 group `app-shell` 是 `[sidebar, main]`，内层 `main-area` 是 `[content, extension]`。
+- `usePersistedPanelLayout` 只通过 store 读写宽度。外层 group `app-shell` 是 `[sidebar, main]`，内层 `main-area` 是 `[content, extension]`。`SIDEBAR_RESIZABLE` 为 false 时外层不接 `defaultLayout` / `onLayoutChanged`，已存的侧栏宽度不生效；内层照常读写。
 - 侧栏每个项目的收起写在 `projectsCollapsed`。没有记录默认展开，并且只有展开的项目才拉该项目的会话。`ProjectSection` 订阅这份名单。
 - `extensions` 记下这条对话的目录、右侧栏开没开、终端和已打开的文件 tab，以及当前是哪一个。文件只记路径，不记正文。键是会话 id，没发送前是 `draft:${cwd}`。第一次发送成功后改挂到新会话 id。切对话时按原顺序换上对应快照，已经连着的终端进程先留着。没有记录就是收起、零个 tab。刷新后文件 tab 还在，内容重新从磁盘读。
 
